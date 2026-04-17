@@ -1,0 +1,56 @@
+<div class="login-container">
+    <!-- Top Bar (simulando AppBar de Flutter, aunque Flutter a veces no la tiene en login, pero conservamos el diseño solicitado) -->
+    <!-- Si el diseño original solo tenía contenido centrado, usaremos layout limpio. Basado en assets: kyros_full_logo arriba. -->
+
+    <div class="content-wrapper">
+        <!-- Logo Principal Centrado -->
+        <div class="logo-section">
+            <!-- Usamos assets públicos -->
+            <img src="assets/images/logo.png" alt="Kyros Logo" class="main-logo">
+        </div>
+
+        <div class="form-card">
+            <!-- Inputs con estilo Material -->
+            <div class="input-group">
+                <span class="material-icons input-icon">email</span>
+                <input type="email" placeholder="Correo electrónico" class="custom-input" [(ngModel)]="email"
+                    (keyup.enter)="onSignIn()" />
+            </div>
+
+            <div class="input-group">
+                <span class="material-icons input-icon">lock</span>
+                <input type="password" placeholder="Contraseña" class="custom-input" [(ngModel)]="password"
+                    (keyup.enter)="onSignIn()" />
+            </div>
+
+            <!-- Forgot Password -->
+            <div class="forgot-pass-container">
+                <a (click)="onForgotPassword()" class="forgot-link" style="cursor: pointer;">¿Olvidaste tu
+                    contraseña?</a>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="buttons-container">
+                <button class="btn-primary" (click)="onSignIn()" [disabled]="isLoading">
+                    <span *ngIf="isLoading" class="loader"></span>
+                    <span *ngIf="!isLoading">INICIAR SESIÓN</span>
+                </button>
+
+                <div class="divider">
+                    <span>O</span>
+                </div>
+
+                <button class="btn-google" (click)="onGoogleSignIn()" [disabled]="isLoading">
+                    <!-- Icono de Google simple o texto -->
+                    <span class="g-icon">G</span>
+                    <span>Iniciar sesión con Google</span>
+                </button>
+
+                <div class="register-container">
+                    <span class="text-muted">¿No tienes cuenta?</span>
+                    <a (click)="goToRegister()" class="register-link" style="cursor: pointer;">Regístrate aquí</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

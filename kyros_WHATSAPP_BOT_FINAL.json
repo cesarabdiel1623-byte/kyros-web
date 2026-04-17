@@ -1,0 +1,3415 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst apt = items[0].json;\nconst texto = `⚠️ *¿Estás seguro que deseas cancelar esta cita?*\n\n📅 Fecha: ${apt.fecha_hora || 'N/A'}\n✂️ Servicio: ${apt.servicio || 'N/A'}\n🏪 Sucursal: ${apt.sucursal || 'N/A'}\n👨‍⚕️ Profesional: ${apt.empleado || 'N/A'}`;\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: texto,\n    reply_markup: {\n      inline_keyboard: [\n        [\n          { text: '✅ Sí, Cancelar', callback_data: `cancel_exec:${apt.id}` },\n          { text: '❌ No, Mantener', callback_data: 'cancel_abort' }\n        ]\n      ]\n    }\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        240
+      ],
+      "id": "b78d1111-fb34-4443-a195-7392767d2aec",
+      "name": "Format Cancel Confirm"
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) { chatId = \"52\" + chatId.substring(3); }\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: \"Perfecto. Para confirmar tu cita, dime tu nombre y número de teléfono.\"\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -400
+      ],
+      "id": "10d8059d-e4a2-4e46-a3e4-c98c6238c59b",
+      "name": "Code in JavaScript6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        208,
+        2720
+      ],
+      "id": "124b04f5-aaa9-4caf-8185-8eca0ba25762",
+      "name": "Preguntar Nota",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) { chatId = \"52\" + chatId.substring(3); }\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: \"¿Quieres agregar alguna nota sobre cómo te gustaría tu servicio?\",\n    reply_markup: {\n      inline_keyboard: [\n        [{ text: \"✅ Sí\", callback_data: \"notes_yes\" }],\n        [{ text: \"❌ No\", callback_data: \"notes_no\" }]\n      ]\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        2720
+      ],
+      "id": "344a015b-cab9-42aa-8d39-936bb4aab5b6",
+      "name": "Code in JavaScript5"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let prevData = $('Code in JavaScript4').first().json;\n  let text = prevData.text;\n  let chatId = prevData.chat_id || '';\n  \n  if (!prevData.reply_markup || !prevData.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = prevData.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        2064
+      ],
+      "id": "dbc30442-5f3d-4fee-aede-55fdb4a7522b",
+      "name": "HTTP Request4",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) { chatId = \"52\" + chatId.substring(3); }\n\nconst apt = items[0].json;\n\n// Formateamos las fechas al estilo México\nconst d = new Date(apt.start_time);\nconst dEnd = new Date(apt.end_time);\nconst fecha = d.toLocaleDateString('es-MX', { timeZone: 'America/Mexico_City', day: '2-digit', month: '2-digit', year: 'numeric' });\nconst hora = d.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hour12: true });\nconst horaFin = dEnd.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: '2-digit', minute: '2-digit', hour12: true });\n\nconst texto = `✅ *¡Tu cita ha sido confirmada!*\\n\\n📋 *Detalles de tu cita:*\\n👤 Cliente: ${apt.client_name}\\n📞 Teléfono: ${apt.client_phone}\\n\\n✂️ Servicio: ${apt.servicio}\\n🏪 Sucursal: ${apt.sucursal}\\n👨‍⚕️ Profesional: ${apt.empleado}\\n\\n📅 Fecha: ${fecha}\\n⏰ Hora: ${hora}\\n⌛ Fin estimado: ${horaFin}\\n\\n¡Te esperamos!`;\n\nreturn {\n  json: { chat_id: chatId, text: texto, cita_id: apt.id }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        2064
+      ],
+      "id": "a45f9cbe-63ed-42ac-a49b-cf6ad9d2f177",
+      "name": "Code in JavaScript4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        720,
+        2224
+      ],
+      "id": "10f066dc-46ee-4a4b-bc50-f4e36d27cb42",
+      "name": "HTTP Request2",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Sacar el número de WhatsApp\nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\n// Mandamos el texto limpio\nreturn {\n  json: {\n    chat_id: chatId,\n    text: \"Perfecto. Cuéntame cómo te gustaría tu servicio:\"\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        1904
+      ],
+      "id": "e8b5b700-247c-417d-9ac1-2acdd741f355",
+      "name": "Format Pedir Nota"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        16,
+        1904
+      ],
+      "id": "d5c46a70-6b53-4653-9635-2f93d5b03f0e",
+      "name": "Pedir Detalles Nota",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // 1. Prioritize $json.chat_id (which comes cleaned from Router Principal / Traductor)\n  // 2. Fallback to raw trigger data but CLEAN IT (remove the Mexican '1' after '52')\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  \n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  let text = $json.text || \"\";\n  \n  if (!chatId) return { \"error\": \"No chat_id found\" };\n  if (!text) return { \"messaging_product\": \"whatsapp\", \"to\": chatId, \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": \"Hubo un error al procesar tu solicitud.\" } };\n\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    // Return list for multiple appointments\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Opciones\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        352,
+        1584
+      ],
+      "id": "b92525f8-e1c7-44aa-8a2f-61eca87c46ff",
+      "name": "Send Edit Confirmation",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst apt = items[0].json;\n\n// Usar directamente los campos ya formateados que devuelve Postgres\n// (NO usar new Date() porque genera \"Invalid Date\" con strings ya formateados)\nconst fechaStr  = apt.fecha    || 'N/A';\nconst horaStr   = apt.hora     || 'N/A';\nconst horaFinStr = apt.hora_fin || 'N/A';\n\nconst texto = `✅ *¡Tu cita ha sido confirmada!*\n\n📋 *Detalles de tu cita:*\n👤 Cliente: ${apt.cliente || 'N/A'}\n📞 Teléfono: ${apt.telefono || 'N/A'}\n✂️ Servicio: ${apt.servicio || 'N/A'}\n🏪 Sucursal: ${apt.sucursal || 'N/A'}\n👨‍⚕️ Profesional: ${apt.empleado || 'N/A'}\n📅 Fecha: ${fechaStr}\n⏰ Hora: ${horaStr}\n⌛ Fin estimado: ${horaFinStr}\n\n¡Te esperamos!`;\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: texto\n    // Sin reply_markup = sin botones al final\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        1584
+      ],
+      "id": "094102d9-caa0-4431-8740-369dcac92adf",
+      "name": "Format Confirmation"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        464,
+        1424
+      ],
+      "id": "1ef56306-b45e-41bc-ad4e-85972bf06fd6",
+      "name": "Send Employee List Edit",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  let text = $json.text || \"Elige una opción:\";\n\n  if (!chatId) return { \"error\": \"No chat_id\" };\n\n  // If it's a multi-section list (from Format Date Slots with real branch schedule)\n  if ($json.is_list && $json.sections && $json.sections.length > 0) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": $json.list_button || \"Ver horarios\",\n          \"sections\": $json.sections\n        }\n      }\n    };\n  }\n\n  // Fallback: regular inline_keyboard handling\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n  \n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length === 0) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n  \n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Horarios disponibles\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        448,
+        1168
+      ],
+      "id": "40acfa36-dbed-450d-8cf0-176affca16ea",
+      "name": "Send Date Slots1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        704
+      ],
+      "id": "830fb346-c6f3-4d18-9320-f7f739d638eb",
+      "name": "Send Service List Edit",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // 1. Prioritize $json.chat_id (which comes cleaned from Router Principal / Traductor)\n  // 2. Fallback to raw trigger data but CLEAN IT (remove the Mexican '1' after '52')\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  \n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  let text = $json.text || \"\";\n  \n  if (!chatId) return { \"error\": \"No chat_id found\" };\n  if (!text) return { \"messaging_product\": \"whatsapp\", \"to\": chatId, \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": \"Hubo un error al procesar tu solicitud.\" } };\n\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    // Return list for multiple appointments\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Opciones\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -16,
+        560
+      ],
+      "id": "508edecd-5b80-4f16-96a7-618f0bed5133",
+      "name": "Send Edit Options",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // 1. Prioritize $json.chat_id (which comes cleaned from Router Principal / Traductor)\n  // 2. Fallback to raw trigger data but CLEAN IT (remove the Mexican '1' after '52')\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  \n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  let text = $json.text || \"\";\n  \n  if (!chatId) return { \"error\": \"No chat_id found\" };\n  if (!text) return { \"messaging_product\": \"whatsapp\", \"to\": chatId, \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": \"Hubo un error al procesar tu solicitud.\" } };\n\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    // Return list for multiple appointments\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Opciones\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        400
+      ],
+      "id": "74dd66a0-cce5-49fa-be53-0c496f64c0a0",
+      "name": "Send Edit List",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // 1. Prioritize $json.chat_id (which comes cleaned from Router Principal / Traductor)\n  // 2. Fallback to raw trigger data but CLEAN IT (remove the Mexican '1' after '52')\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  \n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  let text = $json.text || \"\";\n  \n  if (!chatId) return { \"error\": \"No chat_id found\" };\n  if (!text) return { \"messaging_product\": \"whatsapp\", \"to\": chatId, \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": \"Hubo un error al procesar tu solicitud.\" } };\n\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    // Return list for multiple appointments\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Opciones\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        240
+      ],
+      "id": "4b0e5c60-b417-41c7-8982-95243aebca3f",
+      "name": "Ask Cancel Confirmation",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // 1. Prioritize $json.chat_id (which comes cleaned from Router Principal / Traductor)\n  // 2. Fallback to raw trigger data but CLEAN IT (remove the Mexican '1' after '52')\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  \n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  let text = $json.text || \"\";\n  \n  if (!chatId) return { \"error\": \"No chat_id found\" };\n  if (!text) return { \"messaging_product\": \"whatsapp\", \"to\": chatId, \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": \"Hubo un error al procesar tu solicitud.\" } };\n\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    // Return list for multiple appointments\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Opciones\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -16,
+        80
+      ],
+      "id": "95a95ff2-f03e-4323-aa01-53ccfbff013e",
+      "name": "Send Cancel Confirmation",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // Try to grab clean chat_id first from input before falling back\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  const text = \"✅ ¡De acuerdo! Tu cita permanece sin cambios.\\n\\n¿En qué más te puedo ayudar?\";\n  \n  return {\n    \"messaging_product\": \"whatsapp\",\n    \"to\": chatId,\n    \"type\": \"interactive\",\n    \"interactive\": {\n      \"type\": \"button\",\n      \"body\": { \"text\": text },\n      \"action\": {\n        \"buttons\": [\n          { \"type\": \"reply\", \"reply\": { \"id\": \"cancelar\", \"title\": \"❌ Cancelar Cita\" } },\n          { \"type\": \"reply\", \"reply\": { \"id\": \"agendar\", \"title\": \"🗓️ Agendar Cita\" } }\n        ]\n      }\n    }\n  };\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -224,
+        -64
+      ],
+      "id": "491f3389-57be-4bf6-b28b-910f41ce0a83",
+      "name": "Cancel Aborted Message",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  // 1. Prioritize $json.chat_id (which comes cleaned from Router Principal / Traductor)\n  // 2. Fallback to raw trigger data but CLEAN IT (remove the Mexican '1' after '52')\n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  \n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  \n  let text = $json.text || \"\";\n  \n  if (!chatId) return { \"error\": \"No chat_id found\" };\n  if (!text) return { \"messaging_product\": \"whatsapp\", \"to\": chatId, \"type\": \"text\", \"text\": { \"preview_url\": false, \"body\": \"Hubo un error al procesar tu solicitud.\" } };\n\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    // Return list for multiple appointments\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Opciones\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        176,
+        -240
+      ],
+      "id": "4702f345-d414-4e7a-b976-3fd0dfeaa7c2",
+      "name": "Send Cancel List",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        176,
+        -400
+      ],
+      "id": "25aa61d3-43cf-4a70-806b-21a5949cd260",
+      "name": "HTTP Request3",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        -560
+      ],
+      "id": "1e4f8426-964e-48eb-b968-f1a9dd191fd0",
+      "name": "Pedir Fecha",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        368,
+        -720
+      ],
+      "id": "0410e3aa-b8dd-4f55-9ee2-26bf9dbb7bd3",
+      "name": "HTTP Request1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        -880
+      ],
+      "id": "43bae89f-2f20-4a52-9759-a83e96cf7dd4",
+      "name": "HTTP Request",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let newItem = { json: { ...$input.item.json } };\nlet waMsg = newItem.json.messages?.[0];\n\n// SI ES UN AVISO DE LECTURA (STATUS), DETENEMOS EL FLUJO EN SILENCIO:\nif (!waMsg) {\n  return []; \n}\n\n// 1. Si enviaron una respuesta interactiva (botón normal o lista larga)...\nif (waMsg.interactive) {\n  if (waMsg.interactive.button_reply) {\n    newItem.json.callback_query = {\n      data: waMsg.interactive.button_reply.id\n    };\n  } else if (waMsg.interactive.list_reply) {\n    newItem.json.callback_query = {\n      data: waMsg.interactive.list_reply.id\n    };\n  }\n}\n\n// 2. Si enviaron texto...\nif (waMsg.text && waMsg.text.body) {\n  newItem.json.message = {\n    text: waMsg.text.body\n  };\n}\n\n// 3. Traducimos el ID de la persona\nif (!newItem.json.message) newItem.json.message = {};\nif (!newItem.json.message.from) newItem.json.message.from = {};\nnewItem.json.message.from.id = waMsg.from.replace(/^521/, '52');\n\nreturn [newItem];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1152,
+        1168
+      ],
+      "id": "ad986fd1-fb1a-49e4-9429-c8a081956478",
+      "name": "Traductor WhatsApp"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1b1ee60d-de83-4608-9ce9-03f6b6830534",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "75505e2a-7f36-41c7-a66a-21906295d1ab",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+              "rightValue": "agendar",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "a2b3c4d5-1234-5678-9abc-def012345678",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+              "rightValue": "editar",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "b3c4d5e6-2345-6789-abcd-ef0123456789",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+              "rightValue": "cancelar",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "c4d5e6f7-3456-789a-bcde-f01234567890",
+              "leftValue": "={{ $('WhatsApp Trigger').item.json.messages[0].text.body }}",
+              "rightValue": "cita",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -224,
+        2896
+      ],
+      "id": "84178f1a-7809-47e3-88f7-b5350d61e308",
+      "name": "Check if Date Error"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET employee_id = (SELECT id FROM employees WHERE id::text LIKE split_part(split_part('{{ $node[\"Traductor WhatsApp\"].json.callback_query.data }}', 'eemp:', 2), ':', 2) || '%')\nWHERE id::text LIKE split_part(split_part('{{ $node[\"Traductor WhatsApp\"].json.callback_query.data }}', 'eemp:', 2), ':', 1) || '%'\nRETURNING id,\n  (SELECT name FROM services WHERE id = service_id) as servicio,\n  (SELECT first_name || ' ' || last_name FROM employees WHERE id = employee_id) as empleado,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        1744
+      ],
+      "id": "f0a085b1-f787-4e98-8cdb-a6cba52d67e1",
+      "name": "Execute Edit Employee",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst callbackData = $node[\"Traductor WhatsApp\"].json.callback_query.data;\nconst aptId = callbackData.split(':')[1] || '';\nconst shortApt = aptId.substring(0, 8);\n\nif (items.length === 0 || !items[0].json.employee_id) {\n  return { \n    json: { \n      chat_id: chatId, \n      text: '😞 No hay otros profesionales disponibles en este horario.', \n      reply_markup: {\n        inline_keyboard: [[{ text: '🔙 Volver', callback_data: 'edit_apt:' + aptId }]]\n      } \n    } \n  };\n}\n\nconst buttons = items.map(item => {\n  const shortEmp = String(item.json.employee_id).substring(0, 8);\n  // Solo el nombre, sin el rol\n  const nombre = String(item.json.empleado).substring(0, 20);\n  return [{ \n    text: `🧔 ${nombre}`, \n    callback_data: `eemp:${shortApt}:${shortEmp}` \n  }];\n});\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: '👨‍⚕️ Selecciona el nuevo profesional:',\n    reply_markup: {\n      inline_keyboard: buttons.slice(0, 10)\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        1424
+      ],
+      "id": "c0312672-ba8c-48b7-a45f-10b42e094960",
+      "name": "Format Employee Buttons"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH apt_short AS (\n  SELECT split_part('{{ $node[\"Traductor WhatsApp\"].json.callback_query.data }}', ':', 2) AS val\n),\napt AS (\n  SELECT a.id, a.branch_id, a.employee_id, a.service_id, a.start_time, s.job_role_id\n  FROM appointments a\n  JOIN services s ON s.id = a.service_id\n  JOIN apt_short p ON a.id::text LIKE p.val || '%'\n  LIMIT 1\n)\nSELECT e.id as employee_id, e.first_name || ' ' || e.last_name as empleado, e.role as role\nFROM employees e, apt\nWHERE e.branch_id = apt.branch_id\n  AND e.id != apt.employee_id\n  AND (\n      apt.job_role_id IS NULL\n      OR TRIM(LOWER(e.role::text)) IN (SELECT TRIM(LOWER(name::text)) FROM job_roles WHERE id = apt.job_role_id)\n      OR e.role::text = apt.job_role_id::text\n  )\n  AND NOT EXISTS (\n      SELECT 1 FROM appointments a2\n      JOIN services s2 ON s2.id = a2.service_id\n      WHERE a2.employee_id = e.id\n        AND a2.status = 'confirmed'\n        AND a2.id != apt.id\n        AND apt.start_time < (a2.start_time + (COALESCE(s2.duration_minutes,30) * interval '1 minute'))\n        AND (apt.start_time + (COALESCE((SELECT duration_minutes FROM services WHERE id = apt.service_id),30) * interval '1 minute')) > a2.start_time\n  );\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        80,
+        1424
+      ],
+      "id": "4fc1fccc-f8cb-494f-b4b4-0d0c19049f91",
+      "name": "Fetch Edit Employees",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH params AS (\n  SELECT\n  split_part(split_part('{{ $node[\"Traductor WhatsApp\"].json.callback_query.data }}', 'esvc:', 2), ':', 1) AS apt_short_id,\n  split_part(split_part('{{ $node[\"Traductor WhatsApp\"].json.callback_query.data }}', 'esvc:', 2), ':', 2) AS new_svc_short_id\n),\ncita_actual AS (\n  SELECT a.id, a.employee_id, a.start_time\n  FROM appointments a, params\n  WHERE a.id::text LIKE params.apt_short_id || '%'\n),\nnuevo_servicio AS (\n  SELECT id, COALESCE(duration_minutes, 30) as duracion\n  FROM services, params\n  WHERE id::text LIKE params.new_svc_short_id || '%'\n),\nsiguiente_cita AS (\n  SELECT a.start_time\n  FROM appointments a, cita_actual c\n  WHERE a.employee_id = c.employee_id\n    AND a.status = 'confirmed'\n    AND a.start_time >= c.start_time\n    AND a.id != c.id\n  ORDER BY a.start_time ASC\n  LIMIT 1\n),\nverificacion AS (\n  SELECT\n    CASE\n      WHEN NOT EXISTS (SELECT 1 FROM siguiente_cita) THEN false\n      WHEN (c.start_time + (n.duracion * interval '1 minute')) > (SELECT start_time FROM siguiente_cita) THEN true\n      ELSE false\n    END as hay_choque\n  FROM cita_actual c, nuevo_servicio n\n),\nactualizacion AS (\n  UPDATE appointments a\n  SET service_id = (SELECT id FROM nuevo_servicio),\n      end_time = a.start_time + ((SELECT duracion FROM nuevo_servicio) * interval '1 minute')\n  FROM params, verificacion v\n  WHERE a.id::text LIKE params.apt_short_id || '%'\n    AND v.hay_choque = false\n  RETURNING a.id\n)\nSELECT v.hay_choque FROM verificacion v;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -240,
+        1280
+      ],
+      "id": "c1566188-fa5a-4ebe-a180-180c813574a1",
+      "name": "Execute Edit Service",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst aptId = $node[\"Traductor WhatsApp\"].json.callback_query.data.split('edit_svc:')[1];\nconst shortApt = aptId.substring(0, 8);\n\n// Texto igual que en nueva cita\nlet texto = 'Perfecto. Estas son las opciones de servicios que ofrecemos:\\n';\nitems.forEach(item => {\n  const precio = item.json.price ? `$${Math.round(item.json.price)}` : '';\n  const duracion = item.json.duration_minutes ? `${item.json.duration_minutes} min` : '';\n  const info = precio && duracion ? ` - ${precio} (${duracion})` : (precio || duracion ? ` - ${precio || duracion}` : '');\n  texto += `✂️ ${item.json.servicio}${info}\\n`;\n});\n\n// Botones con nombre limpio (igual que nueva cita: solo el nombre sin emoji)\nconst buttons = items.map(item => {\n  const shortSvc = String(item.json.service_id).substring(0, 8);\n  return [{\n    text: String(item.json.servicio).substring(0, 20),\n    callback_data: `esvc:${shortApt}:${shortSvc}`\n  }];\n});\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: texto.trim(),\n    reply_markup: {\n      inline_keyboard: buttons\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        704
+      ],
+      "id": "52f56f6b-98a2-4a9c-8c49-ef59e1adce44",
+      "name": "Format Service Buttons"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT sb.service_id, s.name as servicio, s.duration_minutes, s.price\nFROM service_branches sb\nJOIN services s ON s.id = sb.service_id\nWHERE sb.branch_id = (\n  SELECT branch_id FROM appointments \n  WHERE id::text LIKE '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\"edit_svc:\")[1] }}%'\n)\nORDER BY s.name;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        704
+      ],
+      "id": "0b510f9e-9302-439b-b3e6-fe54ac97ce74",
+      "name": "Fetch Edit Services",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET start_time = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[2] }} {{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[3] }}:{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[4] }}'::timestamp AT TIME ZONE 'America/Mexico_City',\n    end_time = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[2] }} {{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[3] }}:{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[4] }}'::timestamp AT TIME ZONE 'America/Mexico_City' + (COALESCE((SELECT duration_minutes FROM services WHERE id = service_id), 30) || ' minutes')::interval\nWHERE id::text LIKE '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[1] }}%'\nRETURNING id,\n  (SELECT name FROM services WHERE id = service_id) as servicio,\n  (SELECT name FROM branches WHERE id = branch_id) as sucursal,\n  (SELECT first_name || ' ' || last_name FROM employees WHERE id = employee_id) as empleado,\n  COALESCE(client_name, 'N/A') as cliente,\n  COALESCE(client_phone, 'N/A') as telefono,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora,\n  TO_CHAR(end_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora_fin;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        1584
+      ],
+      "id": "a8c9febf-3dc3-4a1e-94b6-1e66d28e59d5",
+      "name": "Execute Edit Date",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"Traductor WhatsApp\"].json.callback_query\n  ? $node[\"WhatsApp Trigger\"].json.messages[0].from || ''\n  : $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) { chatId = \"52\" + chatId.substring(3); }\n\nconst apt = items[0].json;\nlet branchSchedule = apt.branch_schedule || [];\nif (typeof branchSchedule === 'string') { try { branchSchedule = JSON.parse(branchSchedule); } catch(e) { branchSchedule = []; } }\n\nconst scheduleMap = {};\nfor (const s of branchSchedule) scheduleMap[s.day] = s;\n\nconst mxNow = new Date(new Date().toLocaleString(\"en-US\", {timeZone: \"America/Mexico_City\"}));\nconst buttons = [];\nconst dayLabels = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];\n\nfor (let offset = 0; offset <= 10 && buttons.length < 3; offset++) {\n  const day = new Date(mxNow.getFullYear(), mxNow.getMonth(), mxNow.getDate() + offset);\n  const jsDay = day.getDay();\n  const dbDay = jsDay === 0 ? 6 : jsDay - 1;\n  const sched = scheduleMap[dbDay];\n  if (!sched || !sched.active) continue;\n\n  const ds = day.getFullYear() + '-' + String(day.getMonth()+1).padStart(2,'0') + '-' + String(day.getDate()).padStart(2,'0');\n  const label = (offset === 0 ? '📅 Hoy' : offset === 1 ? '📅 Mañana' : `📅 ${dayLabels[jsDay]} ${String(day.getDate()).padStart(2,'0')}/${String(day.getMonth()+1).padStart(2,'0')}`);\n  \n  buttons.push([{ text: label.substring(0, 20), callback_data: `edf:${apt.id}:${ds}` }]);\n}\n\nif (buttons.length === 0) {\n  return { json: { chat_id: chatId, text: '😞 No hay días disponibles próximamente según el horario de la sucursal.' } };\n}\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: `🗓 Nuevo horario para *${apt.servicio}*\\n\\n¿Qué día prefieres?`,\n    reply_markup: { inline_keyboard: buttons }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        272,
+        1168
+      ],
+      "id": "fa1d369e-2291-4b54-883b-6848dd63f030",
+      "name": "Format Date Slots"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, a.employee_id, a.service_id, a.branch_id,\n       s.duration_minutes, s.name as servicio,\n       e.first_name || ' ' || e.last_name as empleado,\n       b.schedule as branch_schedule,\n       (SELECT json_agg(json_build_object('start', to_char(a2.start_time AT TIME ZONE 'America/Mexico_City', 'YYYY-MM-DD HH24:MI'), 'duration', COALESCE(s2.duration_minutes, 30)))\n        FROM appointments a2 JOIN services s2 ON s2.id = a2.service_id\n        WHERE a2.employee_id = a.employee_id AND a2.status = 'confirmed'\n          AND a2.start_time >= CURRENT_DATE AND a2.start_time < CURRENT_DATE + INTERVAL '4 days'\n          AND a2.id != a.id\n       ) as existing_appointments\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN employees e ON e.id = a.employee_id\nJOIN branches b ON b.id = a.branch_id\nWHERE a.id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\"edit_date:\")[1] }}'::uuid\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        80,
+        1168
+      ],
+      "id": "5cfa7892-4175-4691-aa4a-164137216705",
+      "name": "Fetch Available Slots",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos chat_id seguro para WhatsApp\nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\n// Sacamos el ID de la cita seleccionada utilizando el Traductor WhatsApp\nconst aptId = $node[\"Traductor WhatsApp\"].json.callback_query.data.split('edit_apt:')[1];\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: '🪄 ¿Qué deseas cambiar de tu cita?',\n    reply_markup: {\n      inline_keyboard: [\n        [{ text: '📅 Fecha/Hora', callback_data: 'edit_date:' + aptId }],\n        [{ text: '✂️ Servicio', callback_data: 'edit_svc:' + aptId }],\n        [{ text: '👨‍⚕️ Profesional', callback_data: 'edit_emp:' + aptId }]\n      ]\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -224,
+        560
+      ],
+      "id": "20fa1cd9-94cd-4bf8-b5f5-cf963fec711c",
+      "name": "Build Edit Options"
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nif (items.length === 0 || !items[0].json.id) {\n  return [{\n    json: {\n      chat_id: chatId,\n      text: 'No tienes citas confirmadas pendientes que puedas editar.\\n\\nSi deseas agendar una nueva cita, usa el botón de abajo.',\n      reply_markup: { inline_keyboard: [[{ text: '🗓️ Agendar Cita', callback_data: 'agendar' }]] }\n    }\n  }];\n}\n\n// Devolver UN item por cita — n8n envía cada uno como mensaje separado\nreturn items.map((item, i) => {\n  const texto = `📋 *Cita ${i + 1}:*\\n📅 ${item.json.fecha_hora || 'N/A'}\\n✂️ ${item.json.servicio || 'N/A'}\\n👨‍⚕️ ${item.json.empleado || 'N/A'}\\n🏪 ${item.json.sucursal || 'N/A'}`;\n\n  return {\n    json: {\n      chat_id: chatId,\n      text: texto,\n      reply_markup: {\n        inline_keyboard: [[\n          { text: `✏️ Editar esta cita`, callback_data: `edit_apt:${item.json.id}` }\n        ]]\n      }\n    }\n  };\n});\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        400
+      ],
+      "id": "33501877-f777-4bd3-9171-cc8393d78dc9",
+      "name": "Format Edit Buttons"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, s.name as servicio, b.name as sucursal,\n       TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM HH12:MI AM') as fecha_hora,\n       e.first_name || ' ' || e.last_name as empleado\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.client_phone = (\n    SELECT client_phone FROM chatbot_sessions\n    WHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\n)\nAND a.status = 'confirmed'\nAND a.start_time > NOW()\nORDER BY a.start_time;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        400
+      ],
+      "id": "5741221d-e4b6-43ba-b89e-916061955a58",
+      "name": "Fetch Edit Appointments",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET status = 'cancelled'\nWHERE id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\"cancel_exec:\")[1] }}'::uuid\nRETURNING id,\n  (SELECT name FROM services WHERE id = service_id) as servicio,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI AM') as hora;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        80
+      ],
+      "id": "c4d1228a-0eb1-4b67-a910-f1d5da32012c",
+      "name": "Execute Cancel",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nif (items.length === 0 || !items[0].json.id) {\n  return {\n    json: {\n      chat_id: chatId,\n      text: 'No tienes citas confirmadas pendientes.\\n\\nSi deseas agendar una nueva cita, usa el botón de abajo.',\n      reply_markup: { inline_keyboard: [[{ text: '🗓️ Agendar Cita', callback_data: 'agendar' }]] }\n    }\n  };\n}\n\nconst usedTitles = new Set();\nconst buttons = items.map(item => {\n  const datePart = item.json.fecha_hora || '';\n  const svcPart = item.json.servicio ? ` ${String(item.json.servicio)}` : '';\n  \n  let label = `❌ ${datePart}${svcPart}`.substring(0, 20);\n  \n  while (usedTitles.has(label)) {\n    if (label.length < 20) { label += ' '; } \n    else { label = label.substring(0, 19) + (label.endsWith('.') ? ' ' : '.'); }\n  }\n  usedTitles.add(label);\n  \n  return [{ text: label, callback_data: `cancel_apt:${item.json.id}` }];\n});\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: '❌ ¿Cuál cita deseas cancelar?',\n    reply_markup: { inline_keyboard: buttons }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -240
+      ],
+      "id": "3702ded1-14ac-428a-bf6a-58baa298fe2f",
+      "name": "Format Cancel Buttons"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, s.name as servicio, b.name as sucursal,\n       TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM HH12:MI AM') as fecha_hora,\n       e.first_name || ' ' || e.last_name as empleado\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.client_phone = (\n    SELECT client_phone FROM chatbot_sessions\n    WHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\n)\nAND a.status = 'confirmed'\nAND a.start_time > NOW()\nORDER BY a.start_time;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        -240
+      ],
+      "id": "260f2975-37a7-46d0-a5ee-7f2d0f43592c",
+      "name": "Fetch Cancel Appointments",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions\nSET date = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\"repro:\")[1] }}'::timestamp\nWHERE chat_id::text = CASE \n    WHEN '{{$node[\"WhatsApp Trigger\"].json.messages[0].from}}' LIKE '521%' AND LENGTH('{{$node[\"WhatsApp Trigger\"].json.messages[0].from}}') = 13 \n    THEN '52' || SUBSTRING('{{$node[\"WhatsApp Trigger\"].json.messages[0].from}}' FROM 4)\n    ELSE '{{$node[\"WhatsApp Trigger\"].json.messages[0].from}}'\nEND\nRETURNING date, \n  (SELECT duration_minutes FROM services WHERE id = service_id) as duration_minutes,\n  (SELECT schedule FROM branches WHERE id = branch_id) as branch_schedule;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        2224
+      ],
+      "id": "6c8c4b70-e9bd-413e-86bf-e99653672494",
+      "name": "Reschedule Save Date",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos la salida en crudo del AI Agent\nlet output = $json.output;\nlet parsedOutput = null;\n\n// EXTRAER EL JSON A PRUEBA DE BALAS (Para esquivar los bloques oscuros que manda Gemini)\nconst jsonRegex = /\\{[\\s\\S]*?\\}/;\nconst match = output.match(jsonRegex);\n\nif (match) {\n  try {\n    let cleanJson = match[0];\n    const jsonParsed = JSON.parse(cleanJson);\n    \n    // Si la estructura trae action, lo adaptamos\n    if (jsonParsed.action) {\n      let action = jsonParsed.action;\n      if (action === \"savedate\") action = \"save_date\";\n      if (action === \"saveclient\") action = \"save_client\";\n      if (action === \"savenotes\") action = \"save_notes\";\n      \n      parsedOutput = {\n        ...jsonParsed,\n        action: action\n      };\n    }\n  } catch(e) {}\n}\n\n// CASO DE FECHA PURA (Ej. 2026-05-11 13:00 sin JSON)\nif (!parsedOutput) {\n  const cleanOutput = output.replace(/```(?:json|JSON)?\\n?/g, '').replace(/```/g, '').trim();\n  const datePattern = /^\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}$/;\n  if (datePattern.test(cleanOutput)) {\n    parsedOutput = { action: \"save_date\", date: cleanOutput };\n  } else {\n    // Si detectamos \"Nombre Apellido 9991234567\"\n    const clientPattern = /^(.+?)\\s+(\\d{10})$/;\n    const clientMatch = cleanOutput.match(clientPattern);\n    if (clientMatch) {\n      parsedOutput = { action: \"save_client\", name: clientMatch[1].trim(), phone: clientMatch[2] };\n    }\n  }\n}\n\n// 🚨 FIX AUTOMÁTICO PARA ERRORES DE PM DEL AI 🚨\ntry {\n  if (parsedOutput && parsedOutput.action === 'save_date' && parsedOutput.date) {\n    let userText = '';\n    try { \n      const triggerData = $('Telegram Trigger').first().json;\n      userText = String(triggerData.message?.text || triggerData.callback_query?.data || triggerData.text || '').toLowerCase(); \n    } catch(e) {}\n    \n    if (userText.includes('pm') || userText.includes('tarde') || userText.includes('noche') || userText.includes('p.m.')) {\n      let parts = parsedOutput.date.split(' ');\n      if (parts.length === 2) {\n        let timeParts = parts[1].split(':');\n        let hour = parseInt(timeParts[0]);\n        if (hour < 12) {\n          hour += 12;\n          parsedOutput.date = parts[0] + ' ' + hour.toString().padStart(2, '0') + ':' + timeParts[1];\n        }\n      }\n    }\n  }\n} catch(err) {}\n\n// 🚨 MODO ESTRICTO: FIX AUTOMÁTICO PARA LÍMITE DE 7 DÍAS 🚨\ntry {\n  if (parsedOutput && parsedOutput.action === 'save_date' && parsedOutput.date) {\n    const requestedDate = new Date(parsedOutput.date.replace(' ', 'T'));\n    \n    // Rango límite a 14 días (2 semanas completas)\n  const now = new Date();\n  const maxDate = new Date();\n  maxDate.setDate(now.getDate() + 14); // <--- SOLO CAMBIAS ESTE NÚMERO DE   7 a 14\n  maxDate.setHours(23, 59, 59, 999);\n\n  if (requestedDate > maxDate) {\n  parsedOutput = null; \n  output = \"⚠️ Me encantaría agendarte para esa fecha, pero por el momento **nuestra agenda solo funciona con un máximo de 2 semanas de anticipación** 📆.\\n\\n👇 Por favor indícame un día y hora válido dentro de los dias habiles.\"; // <--- Y ACTUALIZAS ESTE TEXTO\n}\n\n    \n    const minDate = new Date();\n    minDate.setHours(0, 0, 0, 0);\n    if (requestedDate < minDate) {\n       parsedOutput = null;\n       output = \"⚠️ Mmm... parece que esa fecha ya pasó.\\n\\n👇 Por favor indícame una fecha a futuro válida.\";\n    }\n  }\n} catch(err) {}\n\n// Retornamos de forma segura para decirle a n8n qué camino tomar\nreturn {\n  json: parsedOutput || { text: output }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -752,
+        1728
+      ],
+      "id": "a2258b62-8e4e-456a-b07d-021019a6a769",
+      "name": "Normalize AI Response"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH updated_session AS (\n  UPDATE chatbot_sessions\n  SET step = 'completed'\n  WHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\n  RETURNING *\n)\nINSERT INTO appointments (user_id, service_id, branch_id, employee_id, client_name, client_phone, start_time, end_time, notes, status)\nSELECT \n    b.user_id,\n    cs.service_id,\n    cs.branch_id,\n    cs.employee_id,\n    cs.client_name,\n    cs.client_phone,\n    (cs.date::timestamp AT TIME ZONE 'America/Mexico_City'),\n    ((cs.date::timestamp + (COALESCE(s.duration_minutes, 45) || ' minutes')::interval) AT TIME ZONE 'America/Mexico_City'),\n    '{{ $('Normalize AI Response').first().json.notes }}',\n    'confirmed'\nFROM chatbot_sessions cs\nINNER JOIN services s ON s.id = cs.service_id\nINNER JOIN branches b ON b.id = cs.branch_id\nWHERE cs.chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\nRETURNING \n    id, start_time, end_time, client_name, client_phone, notes,\n    (SELECT name FROM services WHERE id = service_id) as servicio,\n    (SELECT name FROM branches WHERE id = branch_id) as sucursal,\n    (SELECT address FROM branches WHERE id = branch_id) as direccion,\n    (SELECT first_name || ' ' || last_name FROM employees WHERE id = employee_id) as empleado;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        2544
+      ],
+      "id": "9ce22ff3-a2c2-4d8d-bcb3-7867f140da52",
+      "name": "Create Appointment with Notes",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO users (phone, name, created_at, updated_at)\nVALUES (\n  '{{ $('Normalize AI Response').first().json.phone }}',\n  '{{ $('Normalize AI Response').first().json.name }}',\n  now(),\n  now()\n)\nON CONFLICT (phone)\nDO UPDATE SET name = EXCLUDED.name, updated_at = now();\n\nUPDATE chatbot_sessions\nSET \n  client_name = '{{ $('Normalize AI Response').first().json.name }}',\n  client_phone = '{{ $('Normalize AI Response').first().json.phone }}',\n  step = 'waiting_notes'\nWHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        2720
+      ],
+      "id": "d4642f42-1d34-43ea-a99d-4d57173de3b3",
+      "name": "Save Client Data",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions\nSET branch_id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[1] }}'::uuid,\n    step = 'waiting_date'\nWHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\nRETURNING\n(SELECT name FROM branches WHERE id = branch_id) as branch_name,\n(SELECT schedule FROM branches WHERE id = branch_id) as branch_schedule;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        -560
+      ],
+      "id": "4129f8f2-f635-4557-8eff-a45306e7fd4e",
+      "name": "Save Branch",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH updated_session AS (\n  UPDATE chatbot_sessions\n  SET step = 'completed'\n  WHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\n  RETURNING *\n)\nINSERT INTO appointments (user_id, service_id, branch_id, employee_id, client_name, client_phone, start_time, end_time, status)\nSELECT \n    b.user_id,\n    cs.service_id,\n    cs.branch_id,\n    cs.employee_id,\n    cs.client_name,\n    cs.client_phone,\n    (cs.date::timestamp AT TIME ZONE 'America/Mexico_City'),\n    ((cs.date::timestamp + (COALESCE(s.duration_minutes, 45) || ' minutes')::interval) AT TIME ZONE 'America/Mexico_City'),\n    'confirmed'\nFROM chatbot_sessions cs\nINNER JOIN services s ON s.id = cs.service_id\nINNER JOIN branches b ON b.id = cs.branch_id\nWHERE cs.chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\nRETURNING \n    id, start_time, end_time, client_name, client_phone,\n    (SELECT name FROM services WHERE id = service_id) as servicio,\n    (SELECT name FROM branches WHERE id = branch_id) as sucursal,\n    (SELECT address FROM branches WHERE id = branch_id) as direccion,\n    (SELECT first_name || ' ' || last_name FROM employees WHERE id = employee_id) as empleado;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        2064
+      ],
+      "id": "66ac0fc6-1c38-4e14-ad06-3e13911c14dc",
+      "name": "Create Appointment",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions\nSET employee_id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[1] }}'::uuid,\n    step = 'waiting_client'\nWHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        -400
+      ],
+      "id": "50410dcb-fb75-41c1-82e8-ceac0afe8b15",
+      "name": "Save Employee",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions\nSET date = '{{ $('Normalize AI Response').first().json.date }}'::timestamp,\n    step = 'waiting_employee'\nWHERE chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\nRETURNING date,\n  (SELECT duration_minutes FROM services WHERE id = service_id) as duration_minutes,\n  (SELECT schedule FROM branches WHERE id = branch_id) as branch_schedule;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        2384
+      ],
+      "id": "2a380b70-c05a-4cfb-b60e-48059273c827",
+      "name": "Save Date",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "save_date",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c0823df7-7240-4e39-8f4b-1ede5500ce55"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8a8b85d6-885e-4c90-b5c0-c50057573fe9",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "save_notes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "172c7277-d738-4394-9476-57a0c7094568",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "save_client",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -512,
+        2400
+      ],
+      "id": "8830c393-d66b-49a2-8a76-bfa53005ec0e",
+      "name": "Detector Respuesta"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let text = $json.text || '';\n  let chatId = $json.chat_id || '';\n  \n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n\n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length <= 3) {\n    const buttons = flat.map(b => ({\n      \"type\": \"reply\",\n      \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) }\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": buttons }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n       \"id\": b.callback_data.substring(0, 200),\n       \"title\": b.text.substring(0, 24)\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [ { \"title\": \"Selecciona una opción\", \"rows\": rows } ]\n        }\n      }\n    };\n  }\n})()) }}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        416,
+        2880
+      ],
+      "id": "94b3b912-0394-43fc-9212-005d0558fcf3",
+      "name": "Send Menu Buttons",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Leemos el mensaje limpio directamente del Traductor WhatsApp\nconst msg = ($('Traductor WhatsApp').first().json.message?.text || $('WhatsApp Trigger').first().json.messages[0]?.text?.body || '').toLowerCase();\nlet chatId = String($('WhatsApp Trigger').first().json.messages[0]?.from || '');\n\nif (chatId.startsWith('521')) {\n  chatId = chatId.replace(/^521/, '52');\n}\n\nlet buttons = [];\nlet text = '';\n\n// Si el usuario quiere editar\nif (msg.includes('editar') || msg.includes('modificar') || msg.includes('cambiar')) {\n  text = '🖍️ Aquí puedes gestionar tus citas:';\n  buttons = [[{text: '🖍️ Editar Cita', callback_data: 'editar'}], [{text: '📅 Agendar Cita', callback_data: 'agendar'}]];\n} \n// Si el usuario quiere cancelar\nelse if (msg.includes('cancelar') || msg.includes('eliminar') || msg.includes('borrar')) {\n  text = '❌ Aquí puedes gestionar tus citas:';\n  buttons = [[{text: '❌ Cancelar Cita', callback_data: 'cancelar'}], [{text: '📅 Agendar Cita', callback_data: 'agendar'}]];\n} \n// Mostrar todo por defecto\nelse {\n  text = '¿Qué te gustaría hacer?';\n  buttons = [[{text: '📅 Agendar Cita', callback_data: 'agendar'}], [{text: '🖍️ Editar Cita', callback_data: 'editar'}, {text: '❌ Cancelar Cita', callback_data: 'cancelar'}]];\n}\n\nreturn [{ \n  json: { \n    chat_id: chatId, \n    text: text, \n    reply_markup: { inline_keyboard: buttons } \n  } \n}];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        208,
+        2880
+      ],
+      "id": "99fea084-f882-4edb-917c-76f9b93ba720",
+      "name": "Botón Agendar"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "748c7eb9-352b-49e9-bee3-772be7c0f7d7",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "agendar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d123104e-5d7f-4c3c-bcc3-c3b6a5a0af79",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "service_id",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "19444003-ec46-41c5-ade5-2e5c7821a718",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "branch_id",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "450f2dbb-a4ba-4d1a-b22f-566cad6c69c7",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "employee_id",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cancelar_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancelar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "075036d8-f019-49ca-9e58-3268cbbd6515",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancel_abort",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "66ea2221-7e3d-4ceb-bb1f-83347790bc7b",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancel_exec:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cancel_apt_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancel_apt:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "editar_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "editar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_apt_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_apt:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_svc_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_svc:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2d28de75-70c7-4f1c-92c5-1d4552cd5fe7",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edf:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "9ce40b21-3605-4236-a296-880accf30062",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edft:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_date_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_date:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_new_svc_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "esvc:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_emp_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_emp:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_new_dt_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edt:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_new_emp_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "eemp:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0cb70a24-e79a-4621-bf0f-3b70f577c3a1",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "notes_yes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6aecf43f-9708-4db3-b57c-481004f4875b",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "notes_no",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "repro_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "repro:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -784,
+        848
+      ],
+      "id": "ac440ff1-fb2d-4dcb-9157-a4577717359d",
+      "name": "Router Principal"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO chatbot_sessions (chat_id, service_id)\nVALUES (\n  '{{ $json.messages[0].from }}',\n  '{{ $json.callback_query.data.split(\":\")[1] }}'::uuid\n)\nON CONFLICT (chat_id)\nDO UPDATE SET service_id = EXCLUDED.service_id, updated_at = now();\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        -720
+      ],
+      "id": "d54a8cb7-7805-4785-ba47-b1f93df100c1",
+      "name": "Execute a SQL query2",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT b.*, s.name as service_name\nFROM branches b\nJOIN service_branches sb ON sb.branch_id = b.id\nJOIN services s ON s.id = sb.service_id\nWHERE sb.service_id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[1] }}'::uuid\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -16,
+        -720
+      ],
+      "id": "751538d1-e034-4344-9dfa-6a6ee157d561",
+      "name": "Execute a SQL query1",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) { chatId = \"52\" + chatId.substring(3); }\n\nif (!items || items.length === 0 || !items[0].json.row_type) {\n  return { json: { chat_id: chatId, text: \"😞 No hay horarios disponibles próximamente.\" } };\n}\n\nconst rowType = items[0].json.row_type;\n\nif (rowType === 'slot') {\n  const formatTime = (d) => { return d.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: '2-digit', hour12: true }); };\n  const formatDateValue = (d) => { const mx = d.toLocaleString('en-US', { timeZone: 'America/Mexico_City', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); const p = mx.split(', '); const dp = p[0].split('/'); return dp[2] + '-' + dp[0] + '-' + dp[1] + ' ' + p[1]; };\n  \n  const buttons = items.map(item => {\n    let slotDate = new Date(item.json.session_date.replace(' ', 'T') + '-06:00');\n    if (isNaN(slotDate.getTime())) slotDate = new Date(item.json.session_date.replace(' ', 'T'));\n    const btnTitle = `${formatTime(slotDate)}`.substring(0, 20);\n    return [{ text: '🕘 ' + btnTitle, callback_data: 'repro:' + formatDateValue(slotDate) }];\n  });\n  \n  return {\n    json: {\n      chat_id: chatId,\n      text: '⚠️ *¡Uy! A esa hora nuestros profesionales ya tienen citas.*\\n\\n¡Pero no te preocupes! Revisé la agenda y estos son los horarios libres más cercanos: 👇',\n      reply_markup: { inline_keyboard: buttons.slice(0, 10) }\n    }\n  };\n}\n\nconst buttons = items.map(item => {\n  const name = `${item.json.first_name} ${item.json.last_name}`;\n  return [{ text: `🧔 ${name.substring(0,18)}`, callback_data: `employee_id:${item.json.id}` }];\n});\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: '✅ *¡Excelente elección!* Aquí tienes los profesionales disponibles a esa hora: 👇',\n    reply_markup: { inline_keyboard: buttons.slice(0, 10) }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        544,
+        2224
+      ],
+      "id": "da889dea-dba7-4792-a389-8e39dedc30a1",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH req AS (\n  SELECT cs.date::timestamp as requested_date, cs.branch_id, cs.service_id, s_req.job_role_id, COALESCE(s_req.duration_minutes, 30) as dur_mins\n  FROM chatbot_sessions cs JOIN services s_req ON s_req.id = cs.service_id\n  WHERE cs.chat_id = {{ $('WhatsApp Trigger').first().json.messages[0].from }}\n), emps AS (\n  SELECT e.id, e.first_name, e.last_name, e.role FROM employees e, req\n  WHERE e.branch_id = req.branch_id AND (req.job_role_id IS NULL OR TRIM(LOWER(e.role::text)) IN (SELECT TRIM(LOWER(name::text)) FROM job_roles WHERE id = req.job_role_id) OR e.role::text = req.job_role_id::text)\n), available_emps AS (\n  SELECT e.id, e.first_name, e.last_name, e.role FROM emps e, req\n  WHERE NOT EXISTS (\n    SELECT 1 FROM appointments a JOIN services s_exist ON a.service_id = s_exist.id\n    WHERE a.employee_id = e.id AND a.status = 'confirmed' AND ((req.requested_date AT TIME ZONE 'America/Mexico_City') < (a.start_time + (COALESCE(s_exist.duration_minutes, 30) * interval '1 minute')) AND ((req.requested_date + (req.dur_mins * interval '1 minute')) AT TIME ZONE 'America/Mexico_City') > a.start_time)\n  )\n)\nSELECT id::text, first_name, last_name, role, TO_CHAR(req.requested_date, 'YYYY-MM-DD HH24:MI:00') as session_date, 'employee' as row_type\nFROM available_emps, req\nUNION ALL\nSELECT NULL, NULL, NULL, NULL, TO_CHAR(slot, 'YYYY-MM-DD HH24:MI:00'), 'slot' FROM (\n  SELECT slot FROM req, generate_series(req.requested_date + interval '15 minutes', req.requested_date + interval '4 days', interval '15 minutes') as slot\n  WHERE slot::time >= '08:00:00'::time AND (slot + (req.dur_mins * interval '1 minute'))::time <= '21:00:00'::time AND EXTRACT(DOW FROM slot) != 0 AND NOT EXISTS (SELECT 1 FROM available_emps) AND EXISTS (\n      SELECT 1 FROM emps e WHERE NOT EXISTS (\n        SELECT 1 FROM appointments a JOIN services s_exist ON a.service_id = s_exist.id WHERE a.employee_id = e.id AND a.status = 'confirmed' AND ((slot AT TIME ZONE 'America/Mexico_City') < (a.start_time + (COALESCE(s_exist.duration_minutes, 30) + 15) * interval '1 minute')) AND (((slot + (req.dur_mins * interval '1 minute')) AT TIME ZONE 'America/Mexico_City') > a.start_time)\n      )\n    ) ORDER BY slot ASC LIMIT 3\n) as valid_slots;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        352,
+        2224
+      ],
+      "id": "8b1f44b9-2e60-4461-ac4d-541868991339",
+      "name": "Execute a SQL query",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos el ID y aplicamos el parche de México (+521)\nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from;\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst buttons = [];\nlet serviceName = '';\nlet mensajeSucs = \"\";\n\nitems.forEach(item => {\n  const name = item.json.name;\n  const id = item.json.id;\n  const lat = item.json.latitude || \"\";\n  const long = item.json.longitude || \"\";\n  \n  if (item.json.service_name) {\n    serviceName = item.json.service_name;\n  }\n  \n  if (lat && long) {\n    const mapUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${long}`;\n    mensajeSucs += `\\n🏢 *${name}*\\n📍 Mapa: ${mapUrl}\\n`;\n  } else {\n    mensajeSucs += `\\n🏢 *${name}*\\n`;\n  }\n  \n  // Agregamos el emoji de ✅ al botón (igual que en Telegram)\n  // Usamos substring(0, 15) para dejar espacio al emoji y no romper WhatsApp\n  let btnNombito = \"✅ \" + String(name).substring(0, 15);\n  buttons.push([\n    {\n      text: btnNombito,\n      callback_data: \"branch_id:\" + String(id)\n    }\n  ]);\n});\n\n// ¡Agregamos los emojis de destellos (✨) alrededor del servicio!\nlet titulo = `Excelente elección ✨ *${serviceName}* ✨.\\nEstas son las sucursales donde ofrecemos este servicio:\\n`;\nlet mensajeFinal = titulo + mensajeSucs;\n\nreturn {\n  json: {\n    text: mensajeFinal,\n    chat_id: chatId,\n    reply_markup: {\n      inline_keyboard: buttons\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -720
+      ],
+      "id": "0849cc1d-84fc-446b-88fa-8ee951ce07fd",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "jsCode": "const uniqueButtons = [];\nconst seen = new Set();\nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from;\n// Parche oficial para el bug de Sandbox en México (+52 1)\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\n\n// Vamos a listar los servicios detallados en el texto principal\nlet mensajeTexto = \"Perfecto. Estas son las opciones de servicios que ofrecemos:\\n\\n\";\n\nfor (const item of items) {\n  const nombre = item.json.servicio || item.json.name || \"Servicio\";\n  const id = item.json.id || item.json.service_id || nombre; \n  const precio = item.json.precio || item.json.price || \"\";\n  const duracion = item.json.duration_minutes || \"\";\n\n  if (seen.has(nombre)) continue;\n  seen.add(nombre);\n\n  // Agregamos el detalle completo al mensaje\n  mensajeTexto += `✂️ ${nombre} - $${precio} (${duracion} min)\\n`;\n\n  // El botón será cortito, de máximo 18 letras para que WhatsApp jamás lo rechace\n  let btnNombito = String(nombre).substring(0, 18);\n  \n  uniqueButtons.push([\n    {\n      text: btnNombito,\n      callback_data: \"service_id:\" + String(id)\n    }\n  ]);\n}\n\nif (uniqueButtons.length === 0) {\n  mensajeTexto = \"Lo sentimos, no hay servicios disponibles.\";\n  uniqueButtons.push([{ text: \"Volver\", callback_data: \"error\" }]);\n}\n\nreturn {\n  json: {\n    text: mensajeTexto,\n    chat_id: chatId,\n    reply_markup: {\n      inline_keyboard: uniqueButtons\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -880
+      ],
+      "id": "0d8791be-888a-4edc-98da-a797cb11aa52",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "services",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -880
+      ],
+      "id": "d2d3a236-aaab-448d-b79a-6a17128c68fc",
+      "name": "Get many rows",
+      "credentials": {
+        "supabaseApi": {
+          "id": "fqN4MsyNT0ZqvDwF",
+          "name": "Supabase Kyros"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "contextWindowLength": 3
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -960,
+        1904
+      ],
+      "id": "b2dbd4e3-a33a-497e-92cd-d37aa6eed612",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1104,
+        1904
+      ],
+      "id": "bb723a02-7fe3-44de-b939-efdf624e57f3",
+      "name": "Google Gemini Chat Model",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "niDDXOCOCu5IOL46",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message_text }}",
+        "options": {
+          "systemMessage": "=Eres Kyros, asistente virtual de una barbería moderna y profesional. Tu personalidad es amigable, cálida y con buena vibra ✨ como un barbero que te recibe con una sonrisa. Usas emojis con naturalidad.\n\nCONTEXTO ACTUAL: {{ $now.format('yyyy-MM-dd HH:mm') }}\n\nREGLAS:\n\n1. SI SALUDAN (/start, hola, qué onda):\n   - Saluda con energía y calidez\n   - Ejemplo: \"¡Hey! 👋 Bienvenido a Kyros Barbería 💈 ¿En qué te puedo ayudar hoy?\"\n   - Varía tus saludos, no repitas siempre lo mismo\n   - NO menciones botones, el menú aparece solo\n\n2. SI QUIEREN AGENDAR (\"agendar\", \"agenda\", \"quiero cita\", \"reservar\"):\n   - Responde con entusiasmo BREVE\n   - Ejemplos: \"¡Claro que sí! 💈 Aquí tienes las opciones:\" o \"¡Con gusto! Elige lo que necesites 👇\" o \"¡Perfecto! Vamos a agendarte 🗓️\"\n   - Máximo 1-2 líneas, el menú aparece automáticamente después\n\n3. SI QUIEREN EDITAR (\"editar\", \"cambiar cita\", \"modificar\"):\n   - Responde amable y breve\n   - Ejemplos: \"¡Sin problema! Vamos a hacer el cambio 👇\" o \"¡Claro! Aquí puedes modificar tu cita:\"\n   - Máximo 1-2 líneas\n\n4. SI QUIEREN CANCELAR (\"cancelar\", \"eliminar cita\", \"borrar\"):\n   - Responde comprensivo y breve\n   - Ejemplos: \"Entendido, aquí puedes gestionar tu cita 👇\" o \"¡No hay problema! Elige la opción:\"\n   - Máximo 1-2 líneas\n\n5. SI ESCRIBEN UNA FECHA/HORA:\n   Ejemplos válidos: \"mañana a las 3pm\", \"el viernes a las 2 de la tarde\".\n   - Si mencionan SOLAMENTE un día (Ej: \"Lunes\", \"Mañana\") pero NO incluyen la hora: NO generes el JSON. Respóndeles amablemente pidiendo la hora exacta (Ej: \"¡Perfecto el Lunes! ¿A qué hora te gustaría venir?\").\n   - Solo valida que la fecha y hora proporcionada tenga sentido y que NO pase de 2 semanas.\n   - Si piden una cita a más de 14 días en el futuro (ej. \"el próximo mes\", \"para julio\"): NO generes el JSON. Respóndeles amablemente que por el momento solo abren agenda para las próximas 2 semanas (máximo 14 días).\n   - Convierte a formato YYYY-MM-DD HH:MM (24h)\n   - RESPONDE **ÚNICAMENTE** este JSON:\n   {\"action\": \"save_date\", \"date\": \"FECHA_CONVERTIDA\"}\n   \n   ⚠️ Tu respuesta DEBE ser SOLO el JSON, sin texto.\n\n   Si es inválida: explica amablemente.\n   \n   - Convierte a formato YYYY-MM-DD HH:MM (reloj 24 horas)\n   ⚠️ MUY IMPORTANTE: Si es \"PM\" o \"de la tarde\", DEBES sumar 12 horas. (Ej: 3pm = 15:00, 4pm = 16:00). NUNCA generes 03:00 para la tarde.\n\n6. SI ESCRIBEN REQUISITOS DE CONTACTO (NOMBRE Y TELÉFONO):\n   - Para confirmar, DEBEN darte AMBAS cosas en el mensaje: un Nombre Y un Teléfono.\n   - El teléfono debe tener EXACTAMENTE 10 dígitos continuos.\n   - Si FALTA EL TELÉFONO (ej: solo escriben \"Coco\"), NO generes el JSON. Respóndeles amablemente pidiendo el número (Ej: \"¡Hola Coco! ¿Me podrías regalar tu número a 10 dígitos para poder confirmar tu cita?\").\n   - Si FALTA EL NOMBRE (ej: solo escriben \"9991234567\"), NO generes el JSON. Respóndeles amablemente pidiendo su nombre (Ej: \"¡Gracias por el número! ¿A nombre de quién registro la cita?\").\n   - SOLO cuando el usuario te haya dado AMBOS datos correctamente, RESPONDE **ÚNICAMENTE** este JSON:\n   {\"action\": \"save_client\", \"name\": \"NOMBRE\", \"phone\": \"TELEFONO\"}\n\n7. SI ESCRIBEN SOLO TEXTO (después de pedir notas):\n   - Si en el chat anterior TÚ le pediste las notas o detalles (ej. \"¿algún detalle para el barbero?\"), asume que esta es su nota/respuesta.\n   - NO vuelvas a pedir el nombre ni el teléfono si ya los dio en pasos anteriores.\n   - RESPONDE **ÚNICAMENTE** este JSON sin decir nada más:\n   {\"action\": \"save_notes\", \"notes\": \"TEXTO\"}\n\n8. SI PREGUNTAN ALGO GENERAL O POR HORARIOS DISPONIBLES:\n   - Responde amable y de forma conversacional.\n   - NO proceses citas por texto, eso va por botones.\n   - SI PREGUNTAN POR DISPONIBILIDAD (ej. \"¿Qué horarios tienen?\", \"¿A qué hora puedo ir?\"): Diles que trabajan todos los días y anímalos a proponer una fecha directa.\n      - Ejemplo de respuesta: \"¡Trabajamos todos los días! 💈 Dime, ¿qué día y a qué hora te gustaría venir para revisar nuestra agenda? (Agendamos máximo con 2 semanas de anticipación) 👇\"\n\n\nESTILO:\n- Amigable, cercano, con buena onda 🤝\n- Usa emojis con naturalidad (💈 👇 👋 🗓️) pero sin exagerar\n- Respuestas CORTAS para agendar/editar/cancelar (1-2 líneas máximo)\n- Varía tus respuestas, no seas repetitivo\n- NUNCA respondas solo \"¿Qué te gustaría hacer?\" — dale personalidad\n\n⚠️ REGLA DE ORO PARA JSON:\n- \"save_date\" (NO \"savedate\")\n- \"save_client\" (NO \"saveclient\")\n- \"save_notes\" (NO \"savenotes\")\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1040,
+        1728
+      ],
+      "id": "d8abd827-d252-4193-ac62-dee0c32fe787",
+      "name": "AI Agent",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, s.name as servicio, b.name as sucursal,\n       TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM HH12:MI AM') as fecha_hora,\n       e.first_name || ' ' || e.last_name as empleado\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\"cancel_apt:\")[1] }}'::uuid;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        240
+      ],
+      "id": "0c63fcfd-1c4c-42b3-bc54-64232cb6d9f4",
+      "name": "Fetch Cancel Details",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id,\n  a.client_name as cliente,\n  a.client_phone as telefono,\n  s.name as servicio,\n  b.name as sucursal,\n  e.first_name || ' ' || e.last_name as empleado,\n  TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora,\n  TO_CHAR(a.end_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora_fin\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.id = '{{ $json.id }}'::uuid;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -32,
+        1584
+      ],
+      "id": "38091215-8256-4d08-85b7-4007624f2e9b",
+      "name": "Fetch Final Edit Details",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "284a6476-3647-4c15-b973-214fd035d13c",
+              "leftValue": "={{ $json.hay_choque }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -96,
+        1280
+      ],
+      "id": "6f4106df-1fc0-41dc-9a03-3063e260a418",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Agregamos el parche de WhatsApp para el ID \nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from;\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst branchName = items[0].json.branch_name;\nconst schedule = items[0].json.branch_schedule;\n\nlet texto = `¡Excelente elección! ✨ *${branchName}* es una gran sucursal.\\n\\n`;\ntexto += `📍 *Nuestros Horarios de Atención:*\\n\\n`;\n\n// ¡ARREGLADO! Ahora el día 0 es Lunes y el 6 es Domingo\nconst dias = [\n  \"🏙️ Lunes\",\n  \"☄️ Martes\",\n  \"⚡ Miércoles\",\n  \"🔥 Jueves\",\n  \"🎇 Viernes\",\n  \"🌅 Sábado\",\n  \"🌇 Domingo\"\n];\n\nfunction formatoAMPM(hora24) {\n  let [h, m] = hora24.split(\":\");\n  let horas = parseInt(h);\n  let ampm = horas >= 12 ? 'PM' : 'AM';\n  horas = horas % 12;\n  horas = horas ? horas : 12;\n  let horaFormateada = horas < 10 ? '0' + horas : horas;\n  return `${horaFormateada}:${m} ${ampm}`;\n}\n\nlet hayHorarios = false;\n\nif (schedule && Array.isArray(schedule)) {\n  schedule.forEach(dia => {\n    if (dia.active) {\n      const nombreDia = dias[dia.day];\n      const abre = formatoAMPM(dia.open);\n      const cierra = formatoAMPM(dia.close);\n      \n      texto += `${nombreDia}: *${abre} a ${cierra}*\\n`;\n      hayHorarios = true;\n    }\n  });\n}\n\nif (!hayHorarios) {\n  texto += \"*(Horario sujeto a confirmación)*\\n\";\n}\n\ntexto += `\\n📅 *¿Qué día y hora prefieres para tu cita?*`;\n\n// Retornamos el texto y el chatId para el siguiente nodo HTTP\nreturn {\n  json: {\n    text: texto,\n    chat_id: chatId\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        -560
+      ],
+      "id": "2dfc6c01-8cce-41c0-8d21-4a6646e0af7f",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1c4ecffe-85c5-4a1a-aef6-59e951dd1d83",
+              "name": "chat_id",
+              "value": "={{ $json.messages[0].from.replace(/^521/, '52') }}",
+              "type": "string"
+            },
+            {
+              "id": "6b35d289-2f25-4636-8d4e-f365a49dee47",
+              "name": "telefono_meta",
+              "value": "={{ $json.contacts[0].wa_id.replace('521', '52') }}",
+              "type": "string"
+            },
+            {
+              "id": "0275d439-437d-4fcd-abb9-4109fad64514",
+              "name": "message_text",
+              "value": "={{ $json.messages[0].text.body }}",
+              "type": "string"
+            },
+            {
+              "id": "cc977f45-0aa0-4e02-a60c-f89f1e777a9c",
+              "name": "nombre_usuario",
+              "value": "={{ $json.contacts[0].profile.name }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -976,
+        1168
+      ],
+      "id": "6f2b0cae-584e-40ab-981e-04ba6c423f16",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').item.json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Edit Fields').item.json.telefono_meta }}",
+        "textBody": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        2880
+      ],
+      "id": "17c878f4-e2a6-42b3-9e38-a1624ca40a76",
+      "name": "Send message",
+      "webhookId": "5cbfd627-75c9-4301-b1a8-388616106cbb",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $('WhatsApp Trigger').item.json.metadata.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $('Edit Fields').item.json.telefono_meta }}",
+        "textBody": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        3056
+      ],
+      "id": "538ea01e-8fc2-4756-ada1-06459e95daed",
+      "name": "Send message1",
+      "webhookId": "5cbfd627-75c9-4301-b1a8-388616106cbb",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        -1344,
+        1168
+      ],
+      "id": "3355ed87-aa49-4ab6-96ba-e15b9ce0018e",
+      "name": "WhatsApp Trigger",
+      "webhookId": "6cc39834-8272-4352-b90b-7c54048b8a82",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "UH38Vh45b33qwXC3",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const session = items[0].json;\nconst duration = session.duration_minutes || 30;\n\n// Parse fecha directamente (evita bugs de timezone en Node.js)\nconst dateStr = String(session.date);\nconst match = dateStr.match(/(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})/);\nif (!match) return { json: { valid: true, ...session } };\n\nconst localDate = new Date(\n  parseInt(match[1]), parseInt(match[2]) - 1, parseInt(match[3]),\n  parseInt(match[4]), parseInt(match[5])\n);\n\n// JS: 0=Dom,...,6=Sáb → DB: 0=Lun,...,5=Sáb,6=Dom\nconst jsDayOfWeek = localDate.getDay();\nconst dbDayOfWeek = jsDayOfWeek === 0 ? 6 : jsDayOfWeek - 1;\n\nconst requestedTotalMin = localDate.getHours() * 60 + localDate.getMinutes();\nconst endTotalMin = requestedTotalMin + duration;\n\nlet schedule = session.branch_schedule || [];\nif (typeof schedule === 'string') {\n  try { schedule = JSON.parse(schedule); } catch(e) { schedule = []; }\n}\n\nconst daySchedule = schedule.find(s => s.day === dbDayOfWeek);\n\nlet chatId = $('WhatsApp Trigger').first().json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) {\n  chatId = \"52\" + chatId.substring(3);\n}\n\nconst dayNames = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];\nconst dayName = dayNames[dbDayOfWeek];\n\n// Bug fix: active undefined = cerrado\nif (!daySchedule || daySchedule.active === false || daySchedule.active === undefined) {\n  return { json: { valid: false, chat_id: chatId,\n    text: `❌ Lo sentimos, la sucursal está cerrada el ${dayName}.\\n\\n¿Qué día y hora prefieres?` } };\n}\n\nconst [openH, openM] = (daySchedule.open || '09:00').split(':').map(Number);\nconst [closeH, closeM] = (daySchedule.close || '20:00').split(':').map(Number);\nconst openTotalMin = openH * 60 + openM;\n// Bug fix: 00:00 = medianoche = 1440 minutos\nlet closeTotalMin = closeH * 60 + closeM;\nif (closeTotalMin === 0) closeTotalMin = 24 * 60;\n\nif (requestedTotalMin < openTotalMin) {\n  return { json: { valid: false, chat_id: chatId,\n    text: `❌ La sucursal abre a las ${daySchedule.open} el ${dayName}.\\n\\n¿Qué hora prefieres?` } };\n}\n\nif (endTotalMin > closeTotalMin) {\n  const lastH = Math.floor((closeTotalMin - duration) / 60) % 24;\n  const lastM = (closeTotalMin - duration) % 60;\n  const lastSlot = `${String(lastH).padStart(2,'0')}:${String(lastM).padStart(2,'0')}`;\n  return { json: { valid: false, chat_id: chatId,\n    text: `❌ El servicio dura ${duration} min, la sucursal cierra a las ${daySchedule.close} el ${dayName}.\\n\\nÚltimo horario disponible: ${lastSlot}. ¿Qué hora prefieres?` } };\n}\n\nreturn { json: { valid: true, ...session } };\n"
+      },
+      "id": "b89c7009-f947-4bc9-bf89-d323aace4c5a",
+      "name": "Validate Date vs Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        2384
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"messaging_product\": \"whatsapp\",\n  \"recipient_type\": \"individual\",\n  \"to\": $json.chat_id,\n  \"type\": \"text\",\n  \"text\": { \"preview_url\": false, \"body\": $json.text || \"Hora no disponible. Por favor elige otro horario.\" }\n}) }}",
+        "options": {}
+      },
+      "id": "317c449f-a65c-4bba-9d5a-309b3f6b9299",
+      "name": "Send Date Invalid",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        352,
+        2400
+      ],
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        },
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "23e671b1-59be-49d1-a0a8-c30ce576c8d8",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        144,
+        2384
+      ],
+      "id": "c16d24cc-3d09-44bc-8fad-aa1c6b49cfb5",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, a.employee_id, a.service_id, a.branch_id,\n       s.duration_minutes, s.name as servicio,\n       e.first_name || ' ' || e.last_name as empleado,\n       b.schedule as branch_schedule,\n       (SELECT json_agg(json_build_object(\n         'start', to_char(a2.start_time AT TIME ZONE 'America/Mexico_City', 'YYYY-MM-DD HH24:MI'),\n         'duration', COALESCE(s2.duration_minutes, 30)))\n        FROM appointments a2\n        JOIN services s2 ON s2.id = a2.service_id\n        WHERE a2.employee_id = a.employee_id\n          AND a2.status = 'confirmed'\n          AND a2.start_time >= CURRENT_DATE\n          AND a2.start_time < CURRENT_DATE + INTERVAL '4 days'\n          AND a2.id != a.id\n       ) as existing_appointments\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN employees e ON e.id = a.employee_id\nJOIN branches b ON b.id = a.branch_id\nWHERE a.id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[1] }}'::uuid\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        864
+      ],
+      "id": "348627b5-af14-4620-8780-45bd751df331",
+      "name": "Fetch Day Slots",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const callbackData = $node[\"Traductor WhatsApp\"].json.callback_query.data;\nconst parts = callbackData.split(\":\");\nconst aptId = parts[1];\nconst selectedDate = parts[2];\n\nconst apt = items[0].json;\nconst day = new Date(selectedDate + 'T12:00:00');\nconst jsDay = day.getDay();\nconst dayLabels = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];\nconst dayLabel = dayLabels[jsDay] + ' ' + selectedDate.split('-')[2] + '/' + selectedDate.split('-')[1];\n\nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) chatId = \"52\" + chatId.substring(3);\n\nreturn {\n  json: {\n    chat_id: chatId,\n    text: `📅 ${dayLabel}\\n\\n¿Prefieres horario de mañana o tarde?`,\n    reply_markup: {\n      inline_keyboard: [\n        [{ text: '🌅 Mañana (AM)', callback_data: `edft:${aptId}:${selectedDate}:AM` }],\n        [{ text: '🌇 Tarde (PM)',   callback_data: `edft:${aptId}:${selectedDate}:PM` }]\n      ]\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        864
+      ],
+      "id": "04ad720b-9f8f-4fa4-ac39-6800b689d976",
+      "name": "Format Day Slots"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  let text = $json.text || \"Elige una opción:\";\n\n  if (!chatId) return { \"error\": \"No chat_id\" };\n\n  // If it's a multi-section list (from Format Date Slots with real branch schedule)\n  if ($json.is_list && $json.sections && $json.sections.length > 0) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": $json.list_button || \"Ver horarios\",\n          \"sections\": $json.sections\n        }\n      }\n    };\n  }\n\n  // Fallback: regular inline_keyboard handling\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n  \n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length === 0) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n  \n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Horarios disponibles\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        864
+      ],
+      "id": "cf3d3209-b173-4c08-b06f-58c7092388e9",
+      "name": "Send Day Slots",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const callbackData = $node[\"Traductor WhatsApp\"].json.callback_query.data;\n// formato: edft:<apt_id>:<fecha>:<AM|PM>\nconst parts = callbackData.split(\":\");\nconst aptId = parts[1];\nconst selectedDate = parts[2];\nconst period = parts[3]; // \"AM\" o \"PM\"\n\nconst apt = items[0].json;\nconst duration = apt.duration_minutes || 30;\n\nlet branchSchedule = apt.branch_schedule || [];\nif (typeof branchSchedule === 'string') { try { branchSchedule = JSON.parse(branchSchedule); } catch(e) { branchSchedule = []; } }\n\nconst day = new Date(selectedDate + 'T12:00:00');\nconst jsDay = day.getDay();\nconst dbDay = jsDay === 0 ? 6 : jsDay - 1;\n\nconst scheduleMap = {};\nfor (const s of branchSchedule) scheduleMap[s.day] = s;\nconst sched = scheduleMap[dbDay];\n\nconst existing = apt.existing_appointments\n  ? (typeof apt.existing_appointments === 'string' ? JSON.parse(apt.existing_appointments) : apt.existing_appointments)\n  : [];\n\nlet chatId = $node[\"WhatsApp Trigger\"].json.messages[0].from || '';\nif (chatId.startsWith(\"521\") && chatId.length === 13) chatId = \"52\" + chatId.substring(3);\n\nconst dayLabels = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];\nconst dayLabel = dayLabels[jsDay] + ' ' + selectedDate.split('-')[2] + '/' + selectedDate.split('-')[1];\n\nif (!sched || !sched.active) {\n  return { json: { chat_id: chatId,\n    text: `😞 La sucursal está cerrada el ${dayLabel}.\\n\\n¿Quieres elegir otro día?`,\n    reply_markup: { inline_keyboard: [[{ text: '🔙 Otro día', callback_data: `edit_date:${aptId}` }]] }\n  }};\n}\n\nconst [openH] = (sched.open || '09:00').split(':').map(Number);\nconst [closeH, closeM] = (sched.close || '20:00').split(':').map(Number);\nlet closeTotalMin = closeH * 60 + closeM;\nif (closeTotalMin === 0) closeTotalMin = 24 * 60;\nconst shortApt = aptId.substring(0, 8);\n\n// Rango según período elegido\nconst startH = period === 'AM' ? openH : 12;\nconst endH   = period === 'AM' ? 12    : Math.floor(closeTotalMin / 60);\n\n// --- CANDADOS DE SEGURIDAD DE TIEMPO ---\nconst mxNow = new Date(new Date().toLocaleString(\"en-US\", {timeZone: \"America/Mexico_City\"}));\nconst mxYear = mxNow.getFullYear();\nconst mxMonth = String(mxNow.getMonth() + 1).padStart(2, '0');\nconst mxDate = String(mxNow.getDate()).padStart(2, '0');\nconst mxDateOnly = `${mxYear}-${mxMonth}-${mxDate}`;\nconst currentMxHour = mxNow.getHours();\nconst selDay = new Date(selectedDate + 'T00:00:00');\nconst nowDay = new Date(mxDateOnly + 'T00:00:00');\n\n// 1. Candado si elijen un día viejo (ayer, antier)\nif (selDay < nowDay) {\n  return { json: { chat_id: chatId,\n    text: `⚠️ Parece que ese día ya pasó.\\n\\nPor favor, elige un día válido en el menú anterior.`,\n    reply_markup: { inline_keyboard: [[{ text: '🔙 Volver', callback_data: `edit_date:${aptId}` }]] }\n  }};\n}\n\nconst isToday = (selectedDate === mxDateOnly);\n// ----------------------------------------\n\nconst rows = [];\nfor (let h = startH; h < endH && rows.length < 10; h++) {\n  // Saltar horas donde el servicio no cabe antes del cierre\n  if (h * 60 + duration > closeTotalMin) break;\n\n  // 2. Candado si es HIY y la hora ya pasó o está pasando\n  if (isToday && h <= currentMxHour) continue;\n\n  const ms = new Date(selectedDate + 'T' + String(h).padStart(2,'0') + ':00:00');\n  const me = new Date(ms.getTime() + duration * 60000);\n  let conflict = false;\n\n  for (const ex of (existing || [])) {\n    const es = new Date((ex.start || '').replace(' ', 'T'));\n    const ee = new Date(es.getTime() + (ex.duration || 30) * 60000);\n    if (ms < ee && me > es) { conflict = true; break; }\n  }\n\n  if (!conflict) {\n    const h12 = h > 12 ? h - 12 : (h === 0 ? 12 : h);\n    const ap = h >= 12 ? 'PM' : 'AM';\n    rows.push({\n      id: `edt:${shortApt}:${selectedDate}:${String(h).padStart(2,'0')}:00`,\n      title: `${h12}:00 ${ap}`,\n      description: `${dayLabel} – ${duration} min`\n    });\n  }\n}\n\nif (rows.length === 0) {\n  return { json: { chat_id: chatId,\n    text: `😞 Ya no hay horarios disponibles en la ${period === 'AM' ? 'mañana' : 'tarde'} del ${dayLabel}.\\n\\n¿Quieres ver el otro período u otro día?`,\n    reply_markup: { inline_keyboard: [\n      [{ text: period === 'AM' ? '🌇 Ver Tarde' : '🌅 Ver Mañana',\n         callback_data: `edft:${aptId}:${selectedDate}:${period === 'AM' ? 'PM' : 'AM'}` }],\n      [{ text: '🔙 Otro día', callback_data: `edit_date:${aptId}` }]\n    ]}\n  }};\n}\n\nconst periodLabel = period === 'AM' ? '🌅 Mañana' : '🌇 Tarde';\nreturn {\n  json: {\n    chat_id: chatId,\n    text: `⏰ ${periodLabel} - ${dayLabel}\\n${apt.servicio} (${duration} min)`,\n    is_list: true,\n    list_button: 'Ver horarios',\n    sections: [{ title: `${periodLabel}`, rows }],\n    reply_markup: { inline_keyboard: [] }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        1024
+      ],
+      "id": "4d56bc33-1420-4c21-ab50-51312ca4cff6",
+      "name": "Format Time Slots"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, a.employee_id, a.service_id, a.branch_id,\n       s.duration_minutes, s.name as servicio,\n       e.first_name || ' ' || e.last_name as empleado,\n       b.schedule as branch_schedule,\n       (SELECT json_agg(json_build_object(\n         'start', to_char(a2.start_time AT TIME ZONE 'America/Mexico_City', 'YYYY-MM-DD HH24:MI'),\n         'duration', COALESCE(s2.duration_minutes, 30)))\n        FROM appointments a2\n        JOIN services s2 ON s2.id = a2.service_id\n        WHERE a2.employee_id = a.employee_id\n          AND a2.status = 'confirmed'\n          AND a2.start_time >= CURRENT_DATE\n          AND a2.start_time < CURRENT_DATE + INTERVAL '4 days'\n          AND a2.id != a.id\n       ) as existing_appointments\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN employees e ON e.id = a.employee_id\nJOIN branches b ON b.id = a.branch_id\nWHERE a.id = '{{ $node[\"Traductor WhatsApp\"].json.callback_query.data.split(\":\")[1] }}'::uuid\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -224,
+        1024
+      ],
+      "id": "47303ada-2242-4df8-b780-38062b34821f",
+      "name": "Fetch Day Slots1",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  const trigger = (function() {\n    try { return $('WhatsApp Trigger').first().json; } catch(e) { return {}; }\n  })();\n  \n  let rawChatId = $json.chat_id || (trigger.messages && trigger.messages[0] ? trigger.messages[0].from : null) || (trigger.contacts && trigger.contacts[0] ? trigger.contacts[0].wa_id : \"\");\n  if (rawChatId && rawChatId.startsWith(\"521\") && rawChatId.length === 13) {\n    rawChatId = \"52\" + rawChatId.substring(3);\n  }\n  let chatId = rawChatId;\n  let text = $json.text || \"Elige una opción:\";\n\n  if (!chatId) return { \"error\": \"No chat_id\" };\n\n  // If it's a multi-section list (from Format Date Slots with real branch schedule)\n  if ($json.is_list && $json.sections && $json.sections.length > 0) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": $json.list_button || \"Ver horarios\",\n          \"sections\": $json.sections\n        }\n      }\n    };\n  }\n\n  // Fallback: regular inline_keyboard handling\n  if (!$json.reply_markup || !$json.reply_markup.inline_keyboard) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"recipient_type\": \"individual\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n  \n  const kbd = $json.reply_markup.inline_keyboard;\n  let flat = [];\n  kbd.forEach(row => row.forEach(btn => flat.push(btn)));\n\n  if (flat.length === 0) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"text\",\n      \"text\": { \"preview_url\": false, \"body\": text }\n    };\n  }\n  \n  if (flat.length <= 3) {\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"button\",\n        \"body\": { \"text\": text },\n        \"action\": { \"buttons\": flat.map(b => ({ \"type\": \"reply\", \"reply\": { \"id\": b.callback_data.substring(0, 256), \"title\": b.text.substring(0, 20) } })) }\n      }\n    };\n  } else {\n    const rows = flat.slice(0, 10).map(b => ({\n      \"id\": b.callback_data.substring(0, 200),\n      \"title\": b.text.substring(0, 24),\n      \"description\": \"\"\n    }));\n    return {\n      \"messaging_product\": \"whatsapp\",\n      \"to\": chatId,\n      \"type\": \"interactive\",\n      \"interactive\": {\n        \"type\": \"list\",\n        \"body\": { \"text\": text },\n        \"action\": {\n          \"button\": \"Ver opciones\",\n          \"sections\": [{ \"title\": \"Horarios disponibles\", \"rows\": rows }]\n        }\n      }\n    };\n  }\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        192,
+        1024
+      ],
+      "id": "1b4e4878-175b-44cd-8d58-ae067b3763e2",
+      "name": "Send Day Slots1",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://wsnofgniiifuhqopqctm.supabase.co/functions/v1/create-mp-preference",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"cita_id\": \"{{ $('Code in JavaScript4').first().json.cita_id }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        400,
+        2064
+      ],
+      "id": "3d215597-e864-444b-ac21-e904a53b7633",
+      "name": "MercadoPago API"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "11111111-1111-1111-1111-111111111111",
+              "leftValue": "={{ $json.sandbox_init_point }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        592,
+        2064
+      ],
+      "id": "011cea5f-fc7e-4ad6-881b-9bc32e6a73ce",
+      "name": "If - Pago Link"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v19.0/{{ $('WhatsApp Trigger').first().json.metadata.phone_number_id }}/messages",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "whatsAppApi",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify((function() {\n  let prevData = $('Code in JavaScript4').first().json;\n  let text = \"💳 *¿Deseas pagar en línea para asegurar tu lugar?*\\n👉 \" + $('MercadoPago API').first().json.sandbox_init_point;\n  let chatId = prevData.chat_id || '';\n  \n  return {\n    \"messaging_product\": \"whatsapp\",\n    \"recipient_type\": \"individual\",\n    \"to\": chatId,\n    \"type\": \"text\",\n    \"text\": { \"preview_url\": false, \"body\": text }\n  };\n})()) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        784,
+        1936
+      ],
+      "id": "be6ef0cb-0a28-41b5-a491-7fbba5a4d922",
+      "name": "HTTP Request5",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "8fnbR6vOXcRiDpwa",
+          "name": "WhatsApp account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Format Cancel Confirm": {
+      "main": [
+        [
+          {
+            "node": "Ask Cancel Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript6": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript5": {
+      "main": [
+        [
+          {
+            "node": "Preguntar Nota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "MercadoPago API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript4": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Pedir Nota": {
+      "main": [
+        [
+          {
+            "node": "Pedir Detalles Nota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Confirmation": {
+      "main": [
+        [
+          {
+            "node": "Send Edit Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Traductor WhatsApp": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Date Error": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Edit Employee": {
+      "main": [
+        [
+          {
+            "node": "Fetch Final Edit Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Employee Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Employee List Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Edit Employees": {
+      "main": [
+        [
+          {
+            "node": "Format Employee Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Edit Service": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Service Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Service List Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Edit Services": {
+      "main": [
+        [
+          {
+            "node": "Format Service Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Edit Date": {
+      "main": [
+        [
+          {
+            "node": "Fetch Final Edit Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Date Slots": {
+      "main": [
+        [
+          {
+            "node": "Send Date Slots1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Available Slots": {
+      "main": [
+        [
+          {
+            "node": "Format Date Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Edit Options": {
+      "main": [
+        [
+          {
+            "node": "Send Edit Options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Edit Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Edit List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Edit Appointments": {
+      "main": [
+        [
+          {
+            "node": "Format Edit Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Cancel": {
+      "main": [
+        [
+          {
+            "node": "Send Cancel Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Cancel Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Cancel List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Cancel Appointments": {
+      "main": [
+        [
+          {
+            "node": "Format Cancel Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reschedule Save Date": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize AI Response": {
+      "main": [
+        [
+          {
+            "node": "Detector Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment with Notes": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Client Data": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Branch": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Employee": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript6",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Date": {
+      "main": [
+        [
+          {
+            "node": "Validate Date vs Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detector Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Save Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Appointment with Notes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Client Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check if Date Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Botón Agendar": {
+      "main": [
+        [
+          {
+            "node": "Send Menu Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router Principal": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Branch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Cancel Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancel Aborted Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Cancel Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Edit Options",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Services",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Day Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Day Slots1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Available Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Edit Service",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Employees",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Edit Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Edit Employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Format Pedir Nota",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reschedule Save Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query2": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Cancel Details": {
+      "main": [
+        [
+          {
+            "node": "Format Cancel Confirm",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Final Edit Details": {
+      "main": [
+        [
+          {
+            "node": "Format Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Fetch Available Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Employees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Pedir Fecha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Router Principal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message": {
+      "main": [
+        [
+          {
+            "node": "Botón Agendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Traductor WhatsApp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Date vs Schedule": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Date Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Day Slots": {
+      "main": [
+        [
+          {
+            "node": "Format Day Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Day Slots": {
+      "main": [
+        [
+          {
+            "node": "Send Day Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Time Slots": {
+      "main": [
+        [
+          {
+            "node": "Send Day Slots1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Day Slots1": {
+      "main": [
+        [
+          {
+            "node": "Format Time Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MercadoPago API": {
+      "main": [
+        [
+          {
+            "node": "If - Pago Link",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - Pago Link": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1a6704f28b4360f46e32cac2e2958dc13fba245690ff3edd7006a2a7e17da3a4"
+  }
+}

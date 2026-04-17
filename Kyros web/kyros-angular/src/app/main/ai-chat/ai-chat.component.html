@@ -1,0 +1,48 @@
+<!-- Floating AI Button -->
+<button *ngIf="isAvailable && isRouteAllowed" class="ai-fab" (click)="toggleChat()" [class.active]="isOpen">
+    <span class="material-icons">{{ isOpen ? 'close' : 'auto_awesome' }}</span>
+</button>
+
+<!-- Chat Card -->
+<div class="ai-chat-card" *ngIf="isAvailable && isOpen && isRouteAllowed">
+    <!-- Header -->
+    <div class="chat-header">
+        <div class="header-info">
+            <span class="material-icons">auto_awesome</span>
+            <span>Asistente IA</span>
+        </div>
+        <button class="close-btn" (click)="toggleChat()">
+            <span class="material-icons">close</span>
+        </button>
+    </div>
+
+    <!-- Messages -->
+    <div class="chat-messages" #messagesContainer>
+        <div *ngFor="let msg of messages" class="message" [class.user]="msg.role === 'user'"
+            [class.assistant]="msg.role === 'assistant'">
+            <div class="message-bubble">
+                <div class="message-content" [innerText]="msg.content"></div>
+            </div>
+        </div>
+
+        <!-- Loading indicator -->
+        <div *ngIf="isLoading" class="message assistant">
+            <div class="message-bubble loading">
+                <div class="typing-indicator">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Input -->
+    <div class="chat-input">
+        <input type="text" [(ngModel)]="userMessage" (keydown)="onKeyDown($event)"
+            placeholder="Pregunta sobre tu negocio..." [disabled]="isLoading">
+        <button class="send-btn" (click)="sendMessage()" [disabled]="isLoading || !userMessage.trim()">
+            <span class="material-icons">send</span>
+        </button>
+    </div>
+</div>

@@ -1,0 +1,521 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    padding: 20px;
+    box-sizing: border-box;
+}
+
+.modal-content {
+    background: white;
+    width: 100%;
+    max-width: 500px;
+    border-radius: 24px;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.2);
+    overflow: hidden;
+    animation: modalPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes modalPop {
+    from { opacity: 0; transform: scale(0.9) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.modal-header {
+    padding: 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.header-info h2 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    color: #111;
+}
+
+.close-btn {
+    background: #f5f5f5;
+    border: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #666;
+    transition: all 0.2s;
+}
+
+.close-btn:hover { background: #e0e0e0; color: #111; }
+
+.modal-body {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-height: 70vh;
+    overflow-y: auto;
+}
+
+.detail-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: #1976D2;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.client-box {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: #f8fafc;
+    padding: 16px;
+    border-radius: 16px;
+}
+
+.client-avatar {
+    width: 48px;
+    height: 48px;
+    background: #e2e8f0;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #64748b;
+}
+
+.client-info {
+    display: flex;
+    flex-direction: column;
+}
+
+.client-name {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1a202c;
+}
+
+.client-contact {
+    font-size: 14px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.contact-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.contact-item .material-icons { font-size: 14px; }
+
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+}
+
+.info-carousell {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 14px;
+    height: 100%;
+}
+
+.secondary-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+}
+
+.info-tag {
+    font-size: 13px;
+    color: #475569;
+}
+
+.info-tag b {
+    color: #1976D2;
+}
+
+.icon-service, .icon-emp {
+    font-size: 20px;
+    color: #1976D2;
+    background: #e3f2fd;
+    padding: 8px;
+    border-radius: 10px;
+}
+
+.emp-img-wrap {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    overflow: hidden;
+    flex-shrink: 0;
+}
+
+.emp-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.info-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.primary-text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+    line-height: 1.2;
+}
+
+.secondary-text {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 2px;
+}
+
+.time-box {
+    background: #f8fafc;
+    padding: 16px;
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.time-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.time-item .material-icons { color: #1976D2; }
+
+.description-text {
+    margin: 0;
+    font-size: 14px;
+    color: #475569;
+    line-height: 1.6;
+    background: #f8fafc;
+    padding: 12px;
+    border-radius: 12px;
+}
+
+.description-text.no-notes {
+    font-style: italic;
+    color: #94a3b8;
+    background: #f1f5f9;
+}
+
+.modal-footer {
+    padding: 20px 24px;
+    display: flex;
+    gap: 12px;
+    background: #f8fafc;
+    border-top: 1px solid #f0f0f0;
+}
+
+.spacer { flex: 1; }
+
+.btn-cancel-appt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #e11d48;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: none;
+    font-family: inherit;
+}
+
+.btn-cancel-appt:hover {
+    background: #e11d48;
+    color: white;
+}
+
+.btn-primary-close {
+    background: #1976D2;
+    color: white;
+    border: none;
+    padding: 12px 24px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: none;
+    font-family: inherit;
+}
+
+.btn-primary-close:hover {
+    background: #1976D2;
+}
+
+.status-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 700;
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+.status-badge.confirmed {
+    background: #FFF7ED !important;
+    color: #C2410C !important;
+}
+
+.status-badge.pending {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+}
+
+.status-badge.completed {
+    background: #DCFCE7 !important;
+    color: #15803D !important;
+}
+
+.status-badge.cancelled {
+    background: #ffebee !important;
+    color: #d32f2f !important;
+}
+
+/* Confirm View Styles */
+.confirm-view {
+    padding: 40px 32px;
+    text-align: center;
+}
+
+.confirm-icon-wrap {
+    width: 64px;
+    height: 64px;
+    background: #fff1f2;
+    color: #e11d48;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 20px;
+}
+
+.confirm-icon-wrap .material-icons { font-size: 36px; }
+
+.confirm-view h3 {
+    margin: 0 0 12px;
+    font-size: 22px;
+    font-weight: 800;
+    color: #111;
+}
+
+.confirm-view p {
+    color: #64748b;
+    font-size: 15px;
+    line-height: 1.6;
+    margin-bottom: 32px;
+}
+
+.confirm-actions {
+    display: flex;
+    gap: 12px;
+}
+
+.btn-sec {
+    flex: 1;
+    background: #f1f5f9;
+    color: #64748b;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-danger {
+    flex: 1.5;
+    background: #e11d48;
+    color: white;
+    border: none;
+    padding: 14px;
+    border-radius: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.2s;
+}
+
+.btn-danger:hover {
+    background: #be123c;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+}
+
+.btn-danger:disabled {
+    opacity: 0.7;
+    cursor: wait;
+}
+
+.spinner-small {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+
+/* ===== Dark Mode Overrides ===== */
+:host-context(.dark-mode) .calendar-page { background: #111111 !important; }
+:host-context(.dark-mode) .calendar-card,
+:host-context(.dark-mode) .filter-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+:host-context(.dark-mode) .month-title,
+:host-context(.dark-mode) .agenda-title { color: #f0f0ee !important; }
+
+:host-context(.dark-mode) .nav-btn { background: #2a2a28 !important; color: #a0a09e !important; }
+:host-context(.dark-mode) .nav-btn:hover { color: #1976D2 !important; }
+
+:host-context(.dark-mode) .day-cell { color: #f0f0ee !important; }
+:host-context(.dark-mode) .day-cell:hover { background: #2a2a28 !important; }
+:host-context(.dark-mode) .day-cell.other-month { color: #555 !important; }
+
+:host-context(.dark-mode) .filter-btn { background: #1e1e1c !important; color: #f0f0ee !important; }
+:host-context(.dark-mode) .branch-item { color: #a0a09e !important; }
+:host-context(.dark-mode) .branch-item:hover { background: #2a2a28 !important; }
+:host-context(.dark-mode) .branch-list,
+:host-context(.dark-mode) .active-branch { border-color: #2a2a28 !important; }
+:host-context(.dark-mode) .active-branch { background: #151514 !important; }
+
+:host-context(.dark-mode) .apt-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3) !important;
+}
+
+:host-context(.dark-mode) .apt-client { color: #ffffff !important; }
+:host-context(.dark-mode) .apt-service { color: #999 !important; }
+
+:host-context(.dark-mode) .cancelled-card { background: #181816 !important; opacity: 0.5; }
+:host-context(.dark-mode) .cancelled-card .apt-client { color: #666 !important; }
+
+/* Modal Dark Mode */
+:host-context(.dark-mode) .modal-content { background: #1e1e1c !important; border: 1px solid #2a2a28; }
+:host-context(.dark-mode) .modal-header,
+:host-context(.dark-mode) .modal-footer { border-color: #2a2a28 !important; background: #1e1e1c !important; }
+:host-context(.dark-mode) .header-info h2,
+:host-context(.dark-mode) .client-name,
+:host-context(.dark-mode) .primary-text,
+:host-context(.dark-mode) .time-item,
+:host-context(.dark-mode) .confirm-view h3 { color: #f0f0ee !important; }
+
+:host-context(.dark-mode) .detail-section .section-label { color: #42a5f5 !important; }
+:host-context(.dark-mode) .client-box,
+:host-context(.dark-mode) .info-carousell,
+:host-context(.dark-mode) .time-box,
+:host-context(.dark-mode) .description-text { background: #151514 !important; }
+
+:host-context(.dark-mode) .client-avatar { background: #2a2a28 !important; color: #a0a09e !important; }
+:host-context(.dark-mode) .secondary-text,
+:host-context(.dark-mode) .client-contact,
+:host-context(.dark-mode) .description-text,
+:host-context(.dark-mode) .confirm-view p { color: #a0a09e !important; }
+
+:host-context(.dark-mode) .info-tag { color: #f0f0ee !important; }
+:host-context(.dark-mode) .description-text.no-notes { background: #1a1a19 !important; color: #555 !important; }
+:host-context(.dark-mode) .info-tag b { color: #42a5f5 !important; }
+
+:host-context(.dark-mode) .day-cell:hover,
+body.dark-mode .day-cell:hover {
+    background: #1e3a5f !important;
+    color: #60a5fa !important;
+}
+
+:host-context(.dark-mode) .day-cell.selected,
+body.dark-mode .day-cell.selected {
+    background: #1976D2 !important;
+    color: white !important;
+}
+
+:host-context(.dark-mode) .day-cell.selected:hover,
+body.dark-mode .day-cell.selected:hover {
+    background: #1976D2 !important;
+    color: white !important;
+}
+
+:host-context(.dark-mode) .close-btn { background: #2a2a28 !important; color: #f0f0ee !important; }
+:host-context(.dark-mode) .btn-sec { background: #2a2a28 !important; color: #a0a09e !important; }
+
+:host-context(.dark-mode) .btn-primary-close,
+body.dark-mode .btn-primary-close {
+    background: #1976D2 !important;
+    color: white !important;
+}
+
+:host-context(.dark-mode) .btn-danger,
+body.dark-mode .btn-danger {
+    background: #e11d48 !important;
+    color: white !important;
+}
+
+:host-context(.dark-mode) .btn-cancel-appt,
+body.dark-mode .btn-cancel-appt {
+    background: #e11d48 !important;
+    color: white !important;
+    border: none !important;
+}
+
+:host-context(.dark-mode) .btn-cancel-appt:hover,
+body.dark-mode .btn-cancel-appt:hover {
+    background: #e11d48 !important;
+    color: white !important;
+}
+
+:host-context(.dark-mode) .btn-primary-close:hover,
+body.dark-mode .btn-primary-close:hover {
+    background: #1976D2 !important;
+}
+
+:host-context(.dark-mode) .status-badge { background: #333 !important; color: #aaa !important; }
+:host-context(.dark-mode) .status-badge.confirmed { background: rgba(249, 115, 22, 0.15) !important; color: #fb923c !important; }
+:host-context(.dark-mode) .status-badge.in-process { background: rgba(21, 101, 192, 0.2) !important; color: #64b5f6 !important; }
+:host-context(.dark-mode) .status-badge.pending { background: rgba(245, 158, 11, 0.15) !important; color: #fbbf24 !important; }
+:host-context(.dark-mode) .status-badge.completed { background: rgba(21, 128, 61, 0.2) !important; color: #4ade80 !important; }
+:host-context(.dark-mode) .status-badge.cancelled { background: rgba(211, 47, 47, 0.2) !important; color: #ef9a9a !important; }

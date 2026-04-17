@@ -1,0 +1,81 @@
+<div class="reception-container">
+
+    <!-- App Bar / Header -->
+    <header class="top-bar">
+        <div class="branch-selector-wrapper">
+            <select [(ngModel)]="selectedBranchId" (change)="loadAppointments()" class="branch-select">
+                <option *ngFor="let branch of branches" [value]="branch.id">{{ branch.name }}</option>
+            </select>
+            <span class="material-icons dropdown-icon">keyboard_arrow_down</span>
+        </div>
+    </header>
+
+    <div class="main-content">
+        <div class="content-wrapper">
+            <!-- Action Buttons -->
+            <div class="actions-row">
+                <button class="action-card primary" (click)="onNewAppointment()">
+                    <div class="icon-circle">
+                        <span class="material-icons">calendar_month</span>
+                    </div>
+                    <div class="text-content">
+                        <span class="action-title">Agendar Cita</span>
+                        <span class="action-subtitle">Programar</span>
+                    </div>
+                </button>
+
+                <button class="action-card warning" (click)="onWalkIn()">
+                    <div class="icon-circle">
+                        <span class="material-icons">flash_on</span>
+                    </div>
+                    <div class="text-content">
+                        <span class="action-title">Servicio Ahora</span>
+                        <span class="action-subtitle">Walk-in</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Week Strip -->
+            <div class="week-strip">
+                <div *ngFor="let day of weekDays" class="day-item" [class.selected]="isSameDay(day, selectedDate)"
+                    (click)="onSelectDay(day)">
+                    <span class="day-label">{{ day | date:'EEE':'':'es-ES' | uppercase }}</span>
+                    <span class="day-num">{{ day | date:'d' }}</span>
+                </div>
+            </div>
+
+            <!-- Appointment List Area -->
+            <div class="list-area">
+                <div *ngIf="isLoading" class="loading">
+                    <div class="spinner"></div>
+                </div>
+
+                <div *ngIf="!isLoading && appointments.length === 0" class="empty">
+                    <span class="material-icons empty-icon">event_busy</span>
+                    <p>No hay citas para este día</p>
+                </div>
+
+                <div *ngIf="!isLoading && appointments.length > 0" class="appointments-list">
+                    <div *ngFor="let apt of appointments" class="apt-card">
+
+                        <div class="time-section">
+                            <span class="time-main">{{ apt.start_time | date:'HH:mm' }}</span>
+                            <span class="time-sub">{{ apt.start_time | date:'a' }}</span>
+                        </div>
+
+                        <div class="divider-vertical" [ngClass]="apt.status"></div>
+
+                        <div class="info-section">
+                            <h4 class="client">{{ apt.client_name }}</h4>
+                            <p class="details">{{ apt.services?.name }} • con {{ apt.employees?.first_name }}</p>
+                        </div>
+
+                        <div class="status-badge" [ngClass]="apt.status">
+                            {{ apt.status }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

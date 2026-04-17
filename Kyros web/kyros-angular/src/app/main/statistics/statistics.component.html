@@ -1,0 +1,181 @@
+<div class="stats-page">
+    <!-- Header -->
+    <div class="stats-header">
+        <div class="header-left">
+            <span class="material-icons header-icon">bar_chart</span>
+            <h1>Estadísticas</h1>
+        </div>
+        <div class="header-right">
+            <!-- Filtro de sucursal: solo para dueños -->
+            <div class="branch-filter" *ngIf="!isBranchUser">
+                <label for="branchSelect">Sucursal:</label>
+                <select id="branchSelect" [(ngModel)]="selectedBranchId" (ngModelChange)="onBranchChange()">
+                    <option value="all">Todas las sucursales</option>
+                    <option *ngFor="let b of branches" [value]="b.id">{{ b.name }}</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading -->
+    <div class="card" *ngIf="loading" style="display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 100px 0; margin-top: 24px;">
+        <div class="spinner"></div>
+        <p class="loading-text" style="font-weight: 500; margin-top: 16px;">Cargando estadísticas...</p>
+    </div>
+
+    <!-- KPIs -->
+    <div class="kpi-grid" *ngIf="!loading">
+        <div class="kpi-card" *ngFor="let kpi of kpis" [style.--kpi-color]="kpi.color">
+            <div class="kpi-icon-wrap" [style.color]="kpi.color">
+                <span class="material-icons">{{ kpi.icon }}</span>
+            </div>
+            <div class="kpi-info">
+                <span class="kpi-value">{{ kpi.value }}</span>
+                <span class="kpi-label">{{ kpi.label }}</span>
+                <span class="kpi-sub">{{ kpi.subtext }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Revenue Section -->
+    <div class="card revenue-card" *ngIf="!loading">
+        <div class="card-header">
+            <div class="card-title">
+                <span class="material-icons" style="color: #10b981;">attach_money</span>
+                <h2>Ingresos</h2>
+            </div>
+            <div class="view-toggle">
+                <button [class.active]="revenueViewMode === 'day'" (click)="setRevenueView('day')">Día</button>
+                <button [class.active]="revenueViewMode === 'week'" (click)="setRevenueView('week')">Semana</button>
+                <button [class.active]="revenueViewMode === 'month'" (click)="setRevenueView('month')">Mes</button>
+            </div>
+        </div>
+
+        <div class="date-nav">
+            <button class="nav-arrow" (click)="navigateDate(-1)">
+                <span class="material-icons">chevron_left</span>
+            </button>
+            <span class="date-label">{{ currentDateLabel }}</span>
+            <button class="nav-arrow" (click)="navigateDate(1)">
+                <span class="material-icons">chevron_right</span>
+            </button>
+        </div>
+
+        <div class="chart-container">
+            <canvas #revenueChart></canvas>
+        </div>
+    </div>
+
+    <!-- Two Column Layout -->
+    <div class="two-col" *ngIf="!loading">
+        <!-- Top Services -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <span class="material-icons" style="color: #3b82f6;">leaderboard</span>
+                    <h2>Servicios Más Solicitados</h2>
+                </div>
+            </div>
+
+            <div class="chart-container chart-h" *ngIf="topServices.length > 0">
+                <canvas #servicesChart></canvas>
+            </div>
+
+            <div class="empty-state" *ngIf="topServices.length === 0">
+                <span class="material-icons">auto_graph</span>
+                <p>Aún no hay servicios registrados</p>
+            </div>
+
+            <!-- Service List Below Chart -->
+            <div class="service-list" *ngIf="topServices.length > 0">
+                <div class="service-row" *ngFor="let s of topServices; let i = index">
+                    <div class="service-rank">{{ i + 1 }}</div>
+                    <div class="service-name">{{ s.name }}</div>
+                    <div class="service-count">{{ s.count }} <small>veces</small></div>
+                    <div class="service-rev">${{ s.revenue.toLocaleString('es-MX', {minimumFractionDigits: 2}) }}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Status Distribution -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">
+                    <span class="material-icons" style="color: #8b5cf6;">pie_chart</span>
+                    <h2>Distribución de Citas</h2>
+                </div>
+            </div>
+
+            <div class="chart-container chart-donut" *ngIf="statusData.pending + statusData.completed + statusData.cancelled > 0">
+                <canvas #statusChart></canvas>
+            </div>
+
+            <div class="empty-state" *ngIf="statusData.pending + statusData.completed + statusData.cancelled === 0">
+                <span class="material-icons">donut_large</span>
+                <p>No hay citas registradas</p>
+            </div>
+
+            <!-- Status Summary -->
+            <div class="status-summary" *ngIf="statusData.pending + statusData.completed + statusData.cancelled > 0">
+                <div class="status-item">
+                    <span class="status-dot" style="background: #f59e0b;"></span>
+                    <span class="status-label">Pendientes / Confirmadas</span>
+                    <span class="status-val">{{ statusData.pending }}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot" style="background: #10b981;"></span>
+                    <span class="status-label">Completadas</span>
+                    <span class="status-val">{{ statusData.completed }}</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-dot" style="background: #ef4444;"></span>
+                    <span class="status-label">Canceladas</span>
+                    <span class="status-val">{{ statusData.cancelled }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employee Performance -->
+    <div class="card" *ngIf="!loading">
+        <div class="card-header">
+            <div class="card-title">
+                <span class="material-icons" style="color: #f59e0b;">emoji_events</span>
+                <h2>Desempeño de Empleados</h2>
+            </div>
+        </div>
+
+        <div class="table-wrap" *ngIf="employeePerf.length > 0">
+            <table class="perf-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Empleado</th>
+                        <th>Sucursal</th>
+                        <th>Citas</th>
+                        <th>Ingresos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr *ngFor="let emp of employeePerf; let i = index">
+                        <td class="rank-cell">
+                            <span class="rank-badge" [class.gold]="i === 0" [class.silver]="i === 1" [class.bronze]="i === 2">
+                                {{ i + 1 }}
+                            </span>
+                        </td>
+                        <td class="name-cell">{{ emp.name }}</td>
+                        <td>{{ emp.branch }}</td>
+                        <td>{{ emp.appointments }}</td>
+                        <td class="rev-cell">${{ emp.revenue.toLocaleString('es-MX', {minimumFractionDigits: 2}) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="empty-state" *ngIf="employeePerf.length === 0">
+            <span class="material-icons">people_outline</span>
+            <p>Sin datos de empleados aún</p>
+            <small>Los datos aparecerán cuando se completen citas</small>
+        </div>
+    </div>
+</div>

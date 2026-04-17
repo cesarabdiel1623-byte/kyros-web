@@ -1,0 +1,101 @@
+<div class="calendar-container">
+
+    <!-- Left Column: Calendar Grid & Controls -->
+    <div class="calendar-main-content">
+        <!-- Header: Branch Selector -->
+        <div class="header-section">
+            <div class="branch-selector">
+                <select [(ngModel)]="selectedBranchId" (change)="onBranchChange($event)" class="custom-select">
+                    <option *ngFor="let branch of branches" [value]="branch.id">
+                        {{ branch.name }}
+                    </option>
+                </select>
+                <span class="material-icons select-icon">arrow_drop_down</span>
+            </div>
+
+            <!-- View Toggle -->
+            <div class="view-toggle">
+                <button class="toggle-btn" [class.active]="viewMode === 'week'"
+                    (click)="toggleView('week')">Semana</button>
+                <button class="toggle-btn" [class.active]="viewMode === 'month'"
+                    (click)="toggleView('month')">Mes</button>
+            </div>
+        </div>
+
+        <!-- Navigation Controls (optional, but good for Month view) -->
+        <div class="nav-controls" *ngIf="viewMode === 'month'">
+            <button (click)="prevPeriod()"><span class="material-icons">chevron_left</span></button>
+            <span class="current-period">{{ currentMonthDate | date:'MMMM yyyy':'':'es-ES' | titlecase }}</span>
+            <button (click)="nextPeriod()"><span class="material-icons">chevron_right</span></button>
+        </div>
+
+        <!-- Calendar Strip (Week View) -->
+        <div class="calendar-strip" *ngIf="viewMode === 'week'">
+            <div *ngFor="let day of weekDays" class="day-card" [class.selected]="isSameDay(day, selectedDate)"
+                [class.today]="isSameDay(day, focusedDate)" (click)="onSelectDay(day)">
+                <span class="day-name">{{ day | date:'EEE':'':'es-ES' }}</span>
+                <span class="day-number">{{ day | date:'d' }}</span>
+                <div *ngIf="isSameDay(day, selectedDate)" class="indicator"></div>
+            </div>
+        </div>
+
+        <!-- Month Grid (Month View) -->
+        <div class="month-grid" *ngIf="viewMode === 'month'">
+            <div class="week-header">
+                <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+            </div>
+            <div class="days-grid">
+                <div *ngFor="let day of monthDays" class="month-day"
+                    [class.other-month]="day.getMonth() !== currentMonthDate.getMonth()"
+                    [class.selected]="isSameDay(day, selectedDate)" [class.today]="isSameDay(day, focusedDate)"
+                    (click)="onSelectDay(day)">
+                    {{ day | date:'d' }}
+                    <div *ngIf="isSameDay(day, selectedDate)" class="indicator-dot"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Appointments List -->
+    <div class="appointments-area">
+
+        <!-- Loading State -->
+        <div *ngIf="isLoading" class="loading-state">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && appointments.length === 0" class="empty-state">
+            <span class="material-icons empty-icon">event_note</span>
+            <p>Sin citas para este día</p>
+        </div>
+
+        <!-- List -->
+        <div *ngIf="!isLoading && appointments.length > 0" class="list-container">
+            <div *ngFor="let apt of appointments" class="appointment-card">
+
+                <!-- Time Column -->
+                <div class="time-col">
+                    <span class="time-text">{{ formatTime(apt.start_time) }}</span>
+                </div>
+
+                <!-- Details Column -->
+                <div class="details-col">
+                    <h3 class="client-name">{{ apt.client_name || 'Cliente sin nombre' }}</h3>
+                    <p class="service-info">{{ apt.services?.name || 'Servicio' }} • {{ apt.employees?.first_name ||
+                        'Sin Asignar' }}</p>
+                </div>
+
+                <!-- Status/Action Column -->
+                <div class="status-col">
+                    <span class="status-dot" [class.confirmed]="apt.status === 'confirmed'"
+                        [class.in-process]="apt.status === 'in_process'" [class.pending]="apt.status === 'pending'">
+                    </span>
+                    <span class="material-icons arrow">chevron_right</span>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+</div>

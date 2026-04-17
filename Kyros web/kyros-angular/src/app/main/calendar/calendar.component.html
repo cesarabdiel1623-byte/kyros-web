@@ -1,0 +1,124 @@
+<div class="calendar-page">
+
+    <!-- Left Panel: Calendar + Filter -->
+    <div class="calendar-panel">
+        <div class="calendar-card">
+            <!-- Month Navigation -->
+            <div class="month-nav">
+                <button class="nav-btn" (click)="prevPeriod()">
+                    <span class="material-icons">chevron_left</span>
+                </button>
+                <span class="month-title">{{ currentMonthDate | date:'MMMM yyyy':'':'es-ES' | titlecase }}</span>
+                <button class="nav-btn" (click)="nextPeriod()">
+                    <span class="material-icons">chevron_right</span>
+                </button>
+            </div>
+
+            <!-- Week Headers -->
+            <div class="weekday-row">
+                <span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span>
+            </div>
+
+            <!-- Days Grid -->
+            <div class="days-grid">
+                <div *ngFor="let day of monthDays" class="day-cell"
+                    [class.other-month]="day.getMonth() !== currentMonthDate.getMonth()"
+                    [class.selected]="isSameDay(day, selectedDate)" 
+                    [class.today]="isSameDay(day, focusedDate)"
+                    [style.background-color]="isSameDay(day, selectedDate) ? '#1976D2' : ''"
+                    [style.color]="isSameDay(day, selectedDate) ? 'white' : ''"
+                    (click)="onSelectDay(day)">
+                    {{ day | date:'d' }}
+                </div>
+            </div>
+        </div>
+
+        <!-- Branch Filter: solo visible para dueños -->
+        <div class="filter-card" *ngIf="!isBranchUser">
+            <button class="filter-btn" (click)="showBranchDropdown = !showBranchDropdown">
+                <span class="material-icons filter-btn-icon">tune</span>
+                <span>Filtrar Sucursal</span>
+                <span class="material-icons filter-arrow">{{ showBranchDropdown ? 'expand_less' : 'expand_more'
+                    }}</span>
+            </button>
+            <div class="branch-list" *ngIf="showBranchDropdown">
+                <div *ngFor="let branch of branches" class="branch-item" [class.active]="selectedBranchId === branch.id"
+                    (click)="selectBranch(branch)">
+                    <span class="material-icons branch-dot">{{ selectedBranchId === branch.id ? 'radio_button_checked' :
+                        'radio_button_unchecked' }}</span>
+                    <span>{{ branch.name }}</span>
+                </div>
+            </div>
+            <div class="active-branch">
+                <span class="material-icons" style="font-size:14px; color:#1976D2;">location_on</span>
+                <span>{{ getSelectedBranchName() }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Panel: Agenda -->
+    <div class="agenda-panel">
+        <!-- Agenda Header -->
+        <div class="agenda-header">
+            <h2 class="agenda-title">
+                Agenda del {{ selectedDate | date:'EEEE':'':'es-ES' | titlecase }},
+                {{ selectedDate | date:'d' }} de {{ selectedDate | date:'MMMM yyyy':'':'es-ES' | titlecase }}
+            </h2>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="isLoading" class="loading-state">
+            <div class="spinner"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && appointments.length === 0" class="empty-state">
+            <div class="empty-illustration">
+                <span class="material-icons empty-icon">event_busy</span>
+            </div>
+            <p class="empty-title">Sin citas programadas</p>
+            <p class="empty-subtitle">No hay citas registradas para este día</p>
+        </div>
+
+        <!-- Appointments List -->
+        <div *ngIf="!isLoading && appointments.length > 0" class="appointments-list">
+            <div *ngFor="let apt of appointments" class="apt-card" (click)="openAppointmentDetails(apt)"
+                [class.cancelled-card]="apt.status === 'cancelled'" [class.completed-card]="apt.status === 'completed' || apt.status === 'completado'">
+                <div class="apt-time">
+                    <span class="material-icons apt-time-icon">schedule</span>
+                    <span>{{ formatTime(apt.start_time) }}</span>
+                </div>
+                <div class="apt-details">
+                    <h3 class="apt-client">{{ apt.client_name || 'Cliente sin nombre' }}</h3>
+                    <p class="apt-service">{{ apt.services?.name || 'Servicio' }} • {{ apt.employees?.first_name || 'Sin
+                        Asignar' }}</p>
+                </div>
+                <div class="apt-status">
+                    <span class="status-badge" 
+                        [class.confirmed]="apt.status === 'confirmed'"
+                        [class.in-process]="apt.status === 'in_process'" 
+                        [class.pending]="apt.status === 'pending'"
+                        [class.completed]="apt.status === 'completed' || apt.status === 'completado'"
+                        [class.cancelled]="apt.status === 'cancelled'">
+                        {{ 
+                            apt.status === 'confirmed' ? 'Confirmada' : 
+                            apt.status === 'in_process' ? 'En proceso' : 
+                            apt.status === 'pending' ? 'Pendiente' :
+                            (apt.status === 'completed' || apt.status === 'completado') ? 'Completada' :
+                            apt.status === 'cancelled' ? 'Cancelada' : apt.status
+                        }}
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Appointment Details Modal -->
+    <app-appointment-details-modal
+        [isVisible]="showDetailsModal"
+        [appointment]="selectedAppointment"
+        (close)="onModalClose()"
+        (statusChanged)="onStatusChanged()">
+    </app-appointment-details-modal>
+
+</div>

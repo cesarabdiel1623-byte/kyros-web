@@ -1,0 +1,50 @@
+<div class="profile-container">
+
+    <!-- Header -->
+    <div class="profile-header">
+        <div class="avatar-wrapper">
+            <img *ngIf="avatarUrl" [src]="avatarUrl" class="avatar-img">
+            <div *ngIf="!avatarUrl" class="avatar-placeholder">
+                {{ fullName.charAt(0).toUpperCase() }}
+            </div>
+        </div>
+
+        <h2 class="name">{{ fullName }}</h2>
+        <p class="email">{{ email }}</p>
+
+        <div class="business-badge">
+            {{ businessName }}
+        </div>
+    </div>
+
+    <!-- Options -->
+    <div class="options-list">
+        <div class="option-item" (click)="navigate('settings')">
+            <div class="icon-box">
+                <span class="material-icons">settings</span>
+            </div>
+            <div class="text-content">
+                <span class="opt-title">Configuración de Cuenta</span>
+                <span class="opt-subtitle">Datos personales y del negocio</span>
+            </div>
+            <span class="material-icons arrow">chevron_right</span>
+        </div>
+
+        <div class="option-item" (click)="navigate('help')">
+            <div class="icon-box">
+                <span class="material-icons">help_outline</span>
+            </div>
+            <div class="text-content">
+                <span class="opt-title">Ayuda y Soporte</span>
+                <span class="opt-subtitle">Centro de ayuda y contacto</span>
+            </div>
+            <span class="material-icons arrow">chevron_right</span>
+        </div>
+    </div>
+
+    <!-- Logout -->
+    <button class="logout-btn" (click)="signOut()">
+        <span class="material-icons">logout</span>
+        Cerrar Sesión
+    </button>
+</div>

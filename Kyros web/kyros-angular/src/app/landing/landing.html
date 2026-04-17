@@ -1,0 +1,199 @@
+<div class="landing-page light-theme">
+    <!-- NAVBAR (Black) -->
+    <nav class="landing-nav">
+        <div class="nav-content">
+            <a class="nav-logo" (click)="scrollTo('hero')">
+                <div class="logo-wrapper">
+                  <img src="assets/images/logo.png" alt="Kyros" onerror="this.src='assets/logo.png';" />
+                  <span class="logo-text">Kyros</span>
+                </div>
+            </a>
+            <div class="nav-links">
+                <a (click)="scrollTo('features')">Funciones</a>
+                <a (click)="scrollTo('pricing')">Precio</a>
+                <a (click)="scrollTo('faq')">Preguntas frecuentes</a>
+                <a routerLink="/login" class="nav-btn-login">Iniciar sesión</a>
+            </div>
+            <button class="mobile-menu-btn" (click)="toggleMenu()">
+                <span class="material-icons">menu</span>
+            </button>
+        </div>
+        <div class="mobile-menu" [class.open]="isMenuOpen">
+            <a (click)="scrollTo('features')">Funciones</a>
+            <a (click)="scrollTo('pricing')">Precio</a>
+            <a (click)="scrollTo('faq')">Preguntas frecuentes</a>
+            <a routerLink="/login" class="mobile-login-btn">Iniciar sesión</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero" id="hero">
+        <div class="section-container hero-container">
+            <div class="hero-text">
+                <h1>El mejor software para gestionar tu barbería.</h1>
+                <p>Citas, clientes, sucursales, estadísticas y asistencia de inteligencia artificial para tener el control de tu negocio en tiempo real.</p>
+                <a routerLink="/login" class="btn-black-solid">Inicia gratis ahora</a>
+            </div>
+            <div class="hero-visual">
+                <div class="device-mockups">
+                    <div class="macbook-mockup">
+                        <div class="macbook-screen">
+                            <img src="assets/images/kyros_dashboard_real.png" alt="Kyros Desktop Dashboard" />
+                        </div>
+                        <div class="macbook-base"></div>
+                    </div>
+                    <div class="iphone-mockup">
+                        <div class="iphone-notch"></div>
+                        <div class="iphone-screen">
+                            <img src="assets/images/kyros_mobile_preview.png" alt="Kyros Mobile View" />
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section class="features" id="features">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>Conoce las Funciones</h2>
+                <p>Nuestra aplicación ofrece las siguientes funcionalidades para mejorar tu gestión diaria.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feature-card" *ngFor="let feat of features">
+                    <div class="feature-icon-wrapper">
+                        <span class="material-icons feature-icon">{{feat.icon}}</span>
+                    </div>
+                    <h3>{{feat.title}}</h3>
+                    <p>{{feat.desc}}</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRICING -->
+    <section class="pricing" id="pricing">
+        <div class="section-container">
+            <div class="section-header">
+                <h2>Elige el plan que se adapte a tu negocio</h2>
+                <p>Prueba Kyros sin costo durante 15 días y descubre cómo transformar la gestión de tu negocio. Elige el plan que mejor se adapte a ti después de tu experiencia.</p>
+            </div>
+            <div class="plans-row">
+
+                
+                <!-- Básico -->
+                <div class="plan-card card-basic">
+                    <div class="plan-banner">
+                        <span class="plan-badge-label">349 MXN/MES</span>
+                        <h3 class="plan-banner-name">Plan Básico</h3>
+                    </div>
+                    <div class="plan-body">
+                        <p class="plan-desc">Emprendedores</p>
+                        <ul class="plan-features">
+                            <li><span class="material-icons feat-icon">check</span> 2 Sucursal(es)</li>
+                            <li><span class="material-icons feat-icon">check</span> 4 Empleados/suc</li>
+                            <li><span class="material-icons feat-icon">check</span> Estadísticas completas</li>
+                            <li><span class="material-icons feat-icon">check</span> Soporte prioritario</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <!-- Avanzado -->
+                <div class="plan-card card-regular">
+                    <div class="plan-banner">
+                        <span class="plan-badge-label">599 MXN/MES</span>
+                        <h3 class="plan-banner-name">Plan Avanzado</h3>
+                    </div>
+                    <div class="plan-body">
+                        <p class="plan-desc">Negocios en crecimiento</p>
+                        <ul class="plan-features">
+                            <li><span class="material-icons feat-icon">check</span> 6 Sucursal(es)</li>
+                            <li><span class="material-icons feat-icon">check</span> 8 Empleados/suc</li>
+                            <li><span class="material-icons feat-icon">check</span> Asistente de IA (24/7)</li>
+                            <li><span class="material-icons feat-icon">check</span> Programa de Lealtad</li>
+                            <li><span class="material-icons feat-icon">check</span> Estadísticas avanzadas</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ -->
+    <!-- FAQ -->
+    <section class="faq" id="faq">
+        <div class="section-container faq-container">
+            <div class="section-header">
+                <h2>Preguntas Frecuentes</h2>
+                <p>Encuentra respuestas rápidas a las dudas más comunes de nuestros clientes.</p>
+            </div>
+            <div class="faq-list">
+                <div class="faq-item" *ngFor="let f of faqs; let i = index" [class.open]="openFaqIndex === i">
+                    <div class="faq-question" (click)="toggleFaq(i)">
+                        <span>{{ f.question }}</span>
+                        <span class="material-icons">{{ openFaqIndex === i ? 'expand_less' : 'expand_more' }}</span>
+                    </div>
+                    <div class="faq-answer">
+                        <p>{{ f.answer }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="black-footer">
+        <div class="footer-container">
+            <div class="footer-top">
+                <div class="footer-brand">
+                    <div class="logo-wrapper">
+                        <img src="assets/images/logo.png" alt="Kyros" onerror="this.src='assets/logo.png';" />
+                        <span class="logo-text">Kyros</span>
+                    </div>
+                    <p class="brand-desc">Automatiza tu agenda, fideliza a tus clientes y administra tus sucursales de forma inteligente con nuestra plataforma integral y asistentes de IA.</p>
+                    <div class="footer-social">
+                        <a href="#"><span class="material-icons">facebook</span></a>
+                        <a href="#"><span class="material-icons">smart_display</span></a>
+                        <a href="#"><span class="material-icons">chat</span></a>
+                    </div>
+                </div>
+
+                <div class="footer-links-group">
+                    <div class="footer-col">
+                        <h4>Planes y Servicios</h4>
+                        <ul>
+                            <li><a (click)="scrollTo('pricing')">Plan Básico</a></li>
+                            <li><a (click)="scrollTo('pricing')">Plan Avanzado</a></li>
+                            <li><a (click)="scrollTo('features')">Características</a></li>
+                        </ul>
+                    </div>
+                    
+                    <div class="footer-col">
+                        <h4>Información</h4>
+                        <ul>
+                            <li><a>Política de Privacidad</a></li>
+                            <li><a>Términos y Condiciones</a></li>
+                            <li><a>Centro de Ayuda</a></li>
+                        </ul>
+                    </div>
+
+                    <div class="footer-col">
+                        <h4>Contáctanos</h4>
+                        <ul class="contact-info">
+                            <li><span class="material-icons">email</span> contacto&#64;kyros.com.mx</li>
+                            <li><span class="material-icons">phone</span> 7207560890</li>
+                            <li><span class="material-icons">location_on</span> Apodaca, Nuevo León.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 Kyros App de Gestión. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+    
+
+</div>

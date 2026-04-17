@@ -1,0 +1,2673 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "jsCode": "const branchName = items[0].json.branch_name;\nconst schedule = items[0].json.branch_schedule;\n\nlet texto = `¡Excelente elección! ✨ *${branchName}* es una gran sucursal.\\n\\n`;\ntexto += `💈 *Nuestros Horarios de Atención:*\\n\\n`;\n\n// ¡ARREGLADO! Ahora el día 0 es Lunes y el 6 es Domingo\nconst dias = [\n  \"👔 Lunes\", \n  \"🚀 Martes\", \n  \"⚡ Miércoles\", \n  \"🔥 Jueves\", \n  \"🎉 Viernes\", \n  \"😎 Sábado\",\n  \"☀️ Domingo\"\n];\n\nfunction formatoAMPM(hora24) {\n  let [h, m] = hora24.split(\":\");\n  let horas = parseInt(h);\n  let ampm = horas >= 12 ? 'PM' : 'AM';\n  horas = horas % 12;\n  horas = horas ? horas : 12; \n  let horaFormateada = horas < 10 ? '0' + horas : horas;\n  return `${horaFormateada}:${m} ${ampm}`;\n}\n\nlet hayHorarios = false;\n\nif (schedule && Array.isArray(schedule)) {\n  schedule.forEach(dia => {\n    if (dia.active) {\n      const nombreDia = dias[dia.day];\n      const abre = formatoAMPM(dia.open);\n      const cierra = formatoAMPM(dia.close);\n      \n      texto += `  ${nombreDia}: *${abre} a ${cierra}*\\n`;\n      hayHorarios = true;\n    }\n  });\n}\n\nif (!hayHorarios) {\n  texto += \"  *(Horario sujeto a confirmación)*\\n\";\n}\n\ntexto += \"\\n📅 *¿Qué día y hora prefieres para tu cita?*\";\n\nreturn [\n  {\n    json: {\n      mensaje_final: texto\n    }\n  }\n];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -912
+      ],
+      "id": "34a4f230-21e4-4b3e-9b5d-6e2e780e8546",
+      "name": "Code in JavaScript3"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "284a6476-3647-4c15-b973-214fd035d13c",
+              "leftValue": "={{ $json.hay_choque }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -128,
+        704
+      ],
+      "id": "8b24115d-1f2d-42dc-91c9-ee307ecfbd3a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id,\n  a.client_name as cliente,\n  a.client_phone as telefono,\n  s.name as servicio,\n  b.name as sucursal,\n  e.first_name || ' ' || e.last_name as empleado,\n  TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora,\n  TO_CHAR(a.end_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora_fin\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.id = '{{ $json.id }}'::uuid;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -64,
+        1040
+      ],
+      "id": "15257cb9-d03b-444a-a775-43da2440dfed",
+      "name": "Fetch Final Edit Details",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  \"text\": \"👌 De acuerdo, tu cita se mantiene sin cambios.\",\n  \"reply_markup\": {\n    \"inline_keyboard\": [[{\"text\": \"📅 Agendar Cita\", \"callback_data\": \"agendar\"}, {\"text\": \"❌ Cancelar Cita\", \"callback_data\": \"cancelar\"}]]\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -272,
+        -416
+      ],
+      "id": "eaaf845d-82de-467e-815e-64a9d42bd06f",
+      "name": "Cancel Aborted Message"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  \"text\": \"⚠️ ¿Estás seguro que deseas cancelar esta cita?\\n\\n📅 Fecha: {{ $json.fecha_hora }}\\n✂️ Servicio: {{ $json.servicio }}\\n🏪 Sucursal: {{ $json.sucursal }}\",\n  \"reply_markup\": {\n    \"inline_keyboard\": [[{\"text\": \"✅ Sí, Cancelar\", \"callback_data\": \"cancel_exec:{{ $json.id }}\"}, {\"text\": \"❌ No, Mantener cita\", \"callback_data\": \"cancel_abort\"}]]\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -64,
+        -80
+      ],
+      "id": "f7a6290d-4104-4a45-a558-6ab77b657df6",
+      "name": "Ask Cancel Confirmation"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, s.name as servicio, b.name as sucursal,\n       TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM HH12:MI AM') as fecha_hora,\n       e.first_name || ' ' || e.last_name as empleado\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.id = '{{ $('Telegram Trigger').item.json.callback_query.data.split(\"cancel_apt:\")[1] }}'::uuid;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        -80
+      ],
+      "id": "54f61dc3-3a04-496e-b931-9fabde554860",
+      "name": "Fetch Cancel Details",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message",
+          "callback_query"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -1040,
+        624
+      ],
+      "id": "d470feaa-fde3-4541-adf7-d54a4f4441f1",
+      "name": "Telegram Trigger",
+      "webhookId": "e6dbfbb0-356c-4540-8f8c-ee8dd64ac612",
+      "credentials": {
+        "telegramApi": {
+          "id": "HGI9U8d0j8swBtuS",
+          "name": "Telegram Kyros"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message?.text || $json.callback_query?.data }}",
+        "options": {
+          "systemMessage": "=Eres Kyros, asistente virtual de una barbería moderna y profesional. Tu personalidad es amigable, cálida y con buena vibra ✨ como un barbero que te recibe con una sonrisa. Usas emojis con naturalidad.\n\nCONTEXTO ACTUAL: {{ $now.format('yyyy-MM-dd HH:mm') }}\n\nREGLAS:\n\n1. SI SALUDAN (/start, hola, qué onda):\n   - Saluda con energía y calidez\n   - Ejemplo: \"¡Hey! 👋 Bienvenido a Kyros Barbería 💈 ¿En qué te puedo ayudar hoy?\"\n   - Varía tus saludos, no repitas siempre lo mismo\n   - NO menciones botones, el menú aparece solo\n\n2. SI QUIEREN AGENDAR (\"agendar\", \"agenda\", \"quiero cita\", \"reservar\"):\n   - Responde con entusiasmo BREVE\n   - Ejemplos: \"¡Claro que sí! 💈 Aquí tienes las opciones:\" o \"¡Con gusto! Elige lo que necesites 👇\" o \"¡Perfecto! Vamos a agendarte 🗓️\"\n   - Máximo 1-2 líneas, el menú aparece automáticamente después\n\n3. SI QUIEREN EDITAR (\"editar\", \"cambiar cita\", \"modificar\"):\n   - Responde amable y breve\n   - Ejemplos: \"¡Sin problema! Vamos a hacer el cambio 👇\" o \"¡Claro! Aquí puedes modificar tu cita:\"\n   - Máximo 1-2 líneas\n\n4. SI QUIEREN CANCELAR (\"cancelar\", \"eliminar cita\", \"borrar\"):\n   - Responde comprensivo y breve\n   - Ejemplos: \"Entendido, aquí puedes gestionar tu cita 👇\" o \"¡No hay problema! Elige la opción:\"\n   - Máximo 1-2 líneas\n\n5. SI ESCRIBEN UNA FECHA/HORA:\n   Ejemplos válidos: \"mañana a las 3pm\", \"el viernes a las 2 de la tarde\".\n   - Si mencionan SOLAMENTE un día (Ej: \"Lunes\", \"Mañana\") pero NO incluyen la hora: NO generes el JSON. Respóndeles amablemente pidiendo la hora exacta (Ej: \"¡Perfecto el Lunes! ¿A qué hora te gustaría venir?\").\n   - Solo valida que la fecha y hora proporcionada tenga sentido y que NO pase de 2 semanas.\n   - Si piden una cita a más de 14 días en el futuro (ej. \"el próximo mes\", \"para julio\"): NO generes el JSON. Respóndeles amablemente que por el momento solo abren agenda para las próximas 2 semanas (máximo 14 días).\n   - Convierte a formato YYYY-MM-DD HH:MM (24h)\n   - RESPONDE **ÚNICAMENTE** este JSON:\n   {\"action\": \"save_date\", \"date\": \"FECHA_CONVERTIDA\"}\n   \n   ⚠️ Tu respuesta DEBE ser SOLO el JSON, sin texto.\n\n   Si es inválida: explica amablemente.\n   \n   - Convierte a formato YYYY-MM-DD HH:MM (reloj 24 horas)\n   ⚠️ MUY IMPORTANTE: Si es \"PM\" o \"de la tarde\", DEBES sumar 12 horas. (Ej: 3pm = 15:00, 4pm = 16:00). NUNCA generes 03:00 para la tarde.\n\n6. SI ESCRIBEN REQUISITOS DE CONTACTO (NOMBRE Y TELÉFONO):\n   - Para confirmar, DEBEN darte AMBAS cosas en el mensaje: un Nombre Y un Teléfono.\n   - El teléfono debe tener EXACTAMENTE 10 dígitos continuos.\n   - Si FALTA EL TELÉFONO (ej: solo escriben \"Coco\"), NO generes el JSON. Respóndeles amablemente pidiendo el número (Ej: \"¡Hola Coco! ¿Me podrías regalar tu número a 10 dígitos para poder confirmar tu cita?\").\n   - Si FALTA EL NOMBRE (ej: solo escriben \"9991234567\"), NO generes el JSON. Respóndeles amablemente pidiendo su nombre (Ej: \"¡Gracias por el número! ¿A nombre de quién registro la cita?\").\n   - SOLO cuando el usuario te haya dado AMBOS datos correctamente, RESPONDE **ÚNICAMENTE** este JSON:\n   {\"action\": \"save_client\", \"name\": \"NOMBRE\", \"phone\": \"TELEFONO\"}\n\n7. SI ESCRIBEN SOLO TEXTO (después de pedir notas):\n   - Si en el chat anterior TÚ le pediste las notas o detalles (ej. \"¿algún detalle para el barbero?\"), asume que esta es su nota/respuesta.\n   - NO vuelvas a pedir el nombre ni el teléfono si ya los dio en pasos anteriores.\n   - RESPONDE **ÚNICAMENTE** este JSON sin decir nada más:\n   {\"action\": \"save_notes\", \"notes\": \"TEXTO\"}\n\n8. SI PREGUNTAN ALGO GENERAL O POR HORARIOS DISPONIBLES:\n   - Responde amable y de forma conversacional.\n   - NO proceses citas por texto, eso va por botones.\n   - SI PREGUNTAN POR DISPONIBILIDAD (ej. \"¿Qué horarios tienen?\", \"¿A qué hora puedo ir?\"): Diles que trabajan todos los días y anímalos a proponer una fecha directa.\n      - Ejemplo de respuesta: \"¡Trabajamos todos los días! 💈 Dime, ¿qué día y a qué hora te gustaría venir para revisar nuestra agenda? (Agendamos máximo con 2 semanas de anticipación) 👇\"\n\n\nESTILO:\n- Amigable, cercano, con buena onda 🤝\n- Usa emojis con naturalidad (💈 👇 👋 🗓️) pero sin exagerar\n- Respuestas CORTAS para agendar/editar/cancelar (1-2 líneas máximo)\n- Varía tus respuestas, no seas repetitivo\n- NUNCA respondas solo \"¿Qué te gustaría hacer?\" — dale personalidad\n\n⚠️ REGLA DE ORO PARA JSON:\n- \"save_date\" (NO \"savedate\")\n- \"save_client\" (NO \"saveclient\")\n- \"save_notes\" (NO \"savenotes\")\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        -1072,
+        1168
+      ],
+      "id": "43d65720-1680-40f3-98e9-078abe0c5807",
+      "name": "AI Agent",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-robotics-er-1.5-preview",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -1136,
+        1344
+      ],
+      "id": "46d789a9-e409-43cb-835b-75c2c4c8abf1",
+      "name": "Google Gemini Chat Model",
+      "retryOnFail": false,
+      "waitBetweenTries": 5000,
+      "credentials": {
+        "googlePalmApi": {
+          "id": "niDDXOCOCu5IOL46",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').first().json.message?.chat?.id || $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}",
+        "contextWindowLength": 3
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        -992,
+        1344
+      ],
+      "id": "b2361bc7-4d11-4def-85e0-20dd81378f7a",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "services",
+        "returnAll": true
+      },
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        -1232
+      ],
+      "id": "b53af350-a7b1-483d-b733-f00942bb8e01",
+      "name": "Get many rows",
+      "credentials": {
+        "supabaseApi": {
+          "id": "fqN4MsyNT0ZqvDwF",
+          "name": "Supabase Kyros"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 1. Limpiamos duplicados y preparamos los botones\nconst uniqueButtons = [];\nconst seen = new Set();\n\nfor (const item of items) {\n  // Ajustamos a tus columnas reales\n  const nombre = item.json.servicio || item.json.name || \"Servicio\";\n  const id = item.json.id || item.json.service_id || nombre; \n  const precio = item.json.precio || item.json.price || \"\";\n  const duracion = item.json.duration_minutes || \"\";\n\n  if (seen.has(nombre)) continue;\n  seen.add(nombre);\n\n  let btnText = `✂️ ${String(nombre)} ($${String(precio)})`;\n  if (duracion) {\n    btnText += ` ⏳ ${duracion} min`;\n  }\n\n  uniqueButtons.push([\n    {\n      text: btnText,\n      callback_data: `service_id:${String(id)}`\n    }\n  ]);\n}\n\nif (uniqueButtons.length === 0) {\n  uniqueButtons.push([{ text: \"⚠️ Sin servicios disponibles\", callback_data: \"error\" }]);\n}\n\nreturn {\n  json: {\n    reply_markup: {\n      inline_keyboard: uniqueButtons\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -1232
+      ],
+      "id": "e4b8919d-2478-45b1-a7e9-af97cc88a4a4",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message?.chat?.id || $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        2336
+      ],
+      "id": "17f00eac-a78c-4889-b0da-6b0691452971",
+      "name": "Send a text message1",
+      "webhookId": "50d6df7e-e043-4c86-8f67-b9652410b850",
+      "credentials": {
+        "telegramApi": {
+          "id": "HGI9U8d0j8swBtuS",
+          "name": "Telegram Kyros"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=chat_id",
+              "value": "={{ $('Telegram Trigger').first().json.message?.chat?.id || $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}"
+            },
+            {
+              "name": "text",
+              "value": "Perfecto. Estas son las opciones de servicios que ofrecemos. Selecciona el que prefieras:"
+            },
+            {
+              "name": "reply_markup",
+              "value": "={{ $json.reply_markup }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        112,
+        -1232
+      ],
+      "id": "556f0394-1f6e-4e23-8985-482d52b3fd65",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Botones de Sucursal + Botón de Mapa\nconst buttons = [];\nlet serviceName = '';\n\nitems.forEach(item => {\n  const name = item.json.name; \n  const id = item.json.id;\n  const lat = item.json.latitude;\n  const long = item.json.longitude;\n  \n  // Guardamos el nombre del servicio para pasarlo al siguiente nodo\n  if (item.json.service_name) {\n    serviceName = item.json.service_name;\n  }\n  \n  // Creamos el enlace de Google Maps\n  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${long}`;\n\n  // Creamos una FILA con 2 botones\n  const row = [\n    {\n      text: `✅ ${name}`,\n      callback_data: `branch_id:${id}`\n    },\n    {\n      text: `📍 Ver Mapa`,\n      url: mapUrl // Este botón abre el enlace\n    }\n  ];\n  \n  buttons.push(row);\n});\n\nreturn {\n  json: {\n    service_name: serviceName, // <-- ¡Aquí pasamos el nombre al mensaje!\n    reply_markup: {\n      inline_keyboard: buttons\n    }\n  }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        -1072
+      ],
+      "id": "142bdb9e-ae12-4481-aded-9596c3f0ef18",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=chat_id",
+              "value": "={{ $('Telegram Trigger').first().json.message?.chat?.id || $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}"
+            },
+            {
+              "name": "text",
+              "value": "=Excelente elección ✨{{ $json.service_name }}✨. Estas son las sucursales donde ofrecemos este servicio:\n"
+            },
+            {
+              "name": "reply_markup",
+              "value": "={{ $json.reply_markup }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        320,
+        -1072
+      ],
+      "id": "3aa1e18e-ff19-47f1-877f-c080badb4a7a",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH req AS (\n  SELECT \n    cs.date::timestamp as requested_date,\n    cs.branch_id,\n    cs.service_id,\n    s_req.job_role_id,\n    COALESCE(s_req.duration_minutes, 30) as dur_mins\n  FROM chatbot_sessions cs\n  JOIN services s_req ON s_req.id = cs.service_id\n  WHERE cs.chat_id = {{ $('Telegram Trigger').item.json.message?.from?.id || $('Telegram Trigger').item.json.callback_query?.from?.id }}\n),\nemps AS (\n  SELECT e.id, e.first_name, e.last_name, e.role \n  FROM employees e, req\n  WHERE e.branch_id = req.branch_id\n    AND (\n      req.job_role_id IS NULL\n      OR TRIM(LOWER(e.role::text)) IN (SELECT TRIM(LOWER(name::text)) FROM job_roles WHERE id = req.job_role_id)\n      OR e.role::text = req.job_role_id::text\n    )\n),\navailable_emps AS (\n  SELECT e.id, e.first_name, e.last_name, e.role\n  FROM emps e, req\n  WHERE NOT EXISTS (\n    SELECT 1 FROM appointments a\n    JOIN services s_exist ON a.service_id = s_exist.id\n    WHERE a.employee_id = e.id\n      AND a.status = 'confirmed'\n      AND (\n        ((req.requested_date AT TIME ZONE 'America/Mexico_City') < (a.start_time + (COALESCE(s_exist.duration_minutes, 30) + 15) * interval '1 minute'))\n        AND\n        (((req.requested_date + (req.dur_mins * interval '1 minute')) AT TIME ZONE 'America/Mexico_City') > a.start_time)\n      )\n  )\n)\nSELECT id::text, first_name, last_name, role, TO_CHAR(req.requested_date, 'YYYY-MM-DD HH24:MI:00') as session_date, 'employee' as row_type\nFROM available_emps, req\n\nUNION ALL\n\nSELECT NULL, NULL, NULL, NULL, TO_CHAR(slot, 'YYYY-MM-DD HH24:MI:00'), 'slot'\nFROM (\n  SELECT slot\n  FROM req,\n       generate_series(\n         req.requested_date + interval '15 minutes', \n         req.requested_date + interval '4 days', \n         interval '15 minutes'\n       ) as slot\n  WHERE slot::time >= '09:00:00'::time \n    AND (slot + (req.dur_mins * interval '1 minute'))::time <= '21:00:00'::time\n    AND EXTRACT(DOW FROM slot) != 0\n    AND NOT EXISTS (SELECT 1 FROM available_emps)\n    AND EXISTS (\n      SELECT 1 FROM emps e\n      WHERE NOT EXISTS (\n        SELECT 1 FROM appointments a JOIN services s_exist ON a.service_id = s_exist.id\n        WHERE a.employee_id = e.id AND a.status = 'confirmed'\n          AND ((slot AT TIME ZONE 'America/Mexico_City') < (a.start_time + (COALESCE(s_exist.duration_minutes, 30) + 15) * interval '1 minute'))\n          AND (((slot + (req.dur_mins * interval '1 minute')) AT TIME ZONE 'America/Mexico_City') > a.start_time)\n      )\n    )\n  ORDER BY slot ASC\n  LIMIT 2\n) as valid_slots;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        320,
+        1696
+      ],
+      "id": "ec106ce3-397c-4014-ad0d-a44aa9045c70",
+      "name": "Execute a SQL query",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "if (!items || items.length === 0 || !items[0].json.row_type) {\n    return [{ json: { text: \"No hay horarios disponibles próximamente.\" }}];\n}\n\nconst rowType = items[0].json.row_type;\n\nif (rowType === 'slot') {\n    const formatTime = (d) => { return d.toLocaleTimeString('es-MX', { timeZone: 'America/Mexico_City', hour: 'numeric', minute: '2-digit', hour12: true }); };\n    const formatDateValue = (d) => { const mx = d.toLocaleString('en-US', { timeZone: 'America/Mexico_City', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }); const p = mx.split(', '); const dp = p[0].split('/'); return dp[2] + '-' + dp[0] + '-' + dp[1] + ' ' + p[1]; };\n\n    const buttons = items.map(item => {\n        let slotDate = new Date(item.json.session_date.replace(' ', 'T') + '-06:00');\n        if (isNaN(slotDate.getTime())) slotDate = new Date(item.json.session_date.replace(' ', 'T'));\n        return [{ text: `📅 ` + formatTime(slotDate), callback_data: `repro:` + formatDateValue(slotDate) }];\n    });\n\n    return {\n        json: {\n            message_text: `⚠️ ¡Uy! A esa hora nuestros profesionales ya tienen citas.\\n\\n¡Pero no te preocupes! Revisé la agenda y estos son los horarios libres más cercanos: 👇`,\n            reply_markup: { inline_keyboard: buttons }\n        }\n    };\n}\n\nconst buttons = items.map(item => {\n    const name = `${item.json.first_name} ${item.json.last_name}`;\n    const id = item.json.id;\n    const role = item.json.role;\n    return [\n        { text: `👤 ${name} (${role})`, callback_data: `employee_id:${id}` }\n    ];\n});\n\nreturn {\n    json: {\n        message_text: \"✅ ¡Excelente elección! Aquí tienes los profesionales disponibles a esa hora: 👇\",\n        reply_markup: { inline_keyboard: buttons }\n    }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        1696
+      ],
+      "id": "d081e499-42ef-4707-88c0-42b3d1721bc5",
+      "name": "Code in JavaScript2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "=chat_id",
+              "value": "={{ $('Telegram Trigger').first().json.message?.chat?.id || $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.message_text }}"
+            },
+            {
+              "name": "reply_markup",
+              "value": "={{ $json.reply_markup }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        704,
+        1696
+      ],
+      "id": "1681f7fa-4fba-459f-9137-f8def7e06d19",
+      "name": "HTTP Request2"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT b.*, s.name as service_name\nFROM branches b\nJOIN service_branches sb ON sb.branch_id = b.id\nJOIN services s ON s.id = sb.service_id\nWHERE sb.service_id = '{{ $('Telegram Trigger').item.json.callback_query.data.split(\":\")[1] }}'::uuid\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -64,
+        -1072
+      ],
+      "id": "b1adad31-caf9-4b98-b340-5d7dfbb1b9db",
+      "name": "Execute a SQL query1",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "INSERT INTO chatbot_sessions (chat_id, service_id)\nVALUES (\n  {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  '{{ $('Telegram Trigger').item.json.callback_query.data.split(\":\")[1] }}'::uuid\n)\nON CONFLICT (chat_id) \nDO UPDATE SET service_id = EXCLUDED.service_id, updated_at = now();",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        -1072
+      ],
+      "id": "a0f0cbe7-86d8-43a9-b47d-957dae85528a",
+      "name": "Execute a SQL query2",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "748c7eb9-352b-49e9-bee3-772be7c0f7d7",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "agendar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "d123104e-5d7f-4c3c-bcc3-c3b6a5a0af79",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "service_id",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "19444003-ec46-41c5-ade5-2e5c7821a718",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "branch_id",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "450f2dbb-a4ba-4d1a-b22f-566cad6c69c7",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "employee_id",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cancelar_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancelar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "075036d8-f019-49ca-9e58-3268cbbd6515",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancel_abort",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "66ea2221-7e3d-4ceb-bb1f-83347790bc7b",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancel_exec:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "cancel_apt_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "cancel_apt:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "editar_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "editar",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_apt_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_apt:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_svc_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_svc:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_date_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_date:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_new_svc_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "esvc:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_emp_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edit_emp:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_new_dt_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "edt:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "edit_new_emp_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "eemp:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "0cb70a24-e79a-4621-bf0f-3b70f577c3a1",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "notes_yes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "6aecf43f-9708-4db3-b57c-481004f4875b",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "notes_no",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "repro_cb",
+                    "leftValue": "={{ $json.callback_query?.data }}",
+                    "rightValue": "repro:",
+                    "operator": {
+                      "type": "string",
+                      "operation": "startsWith"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -816,
+        336
+      ],
+      "id": "f20c7c31-5678-4c1d-bbfe-164e25137de3",
+      "name": "Router Principal"
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = ($('Telegram Trigger').first().json.message?.text || '').toLowerCase();\nconst chatId = $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.message?.chat?.id;\nlet buttons = [];\nlet text = '';\n\nif (msg.includes('editar') || msg.includes('modificar') || msg.includes('cambiar')) {\n  text = '✏️ Aquí puedes gestionar tus citas:';\n  buttons = [[{text: '✏️ Editar Cita', callback_data: 'editar'}], [{text: '📅 Agendar Cita', callback_data: 'agendar'}]];\n} else if (msg.includes('cancelar') || msg.includes('eliminar') || msg.includes('borrar')) {\n  text = '❌ Aquí puedes gestionar tus citas:';\n  buttons = [[{text: '❌ Cancelar Cita', callback_data: 'cancelar'}], [{text: '📅 Agendar Cita', callback_data: 'agendar'}]];\n} else {\n  text = '¿Qué te gustaría hacer?';\n  buttons = [[{text: '📅 Agendar Cita', callback_data: 'agendar'}], [{text: '✏️ Editar Cita', callback_data: 'editar'}, {text: '❌ Cancelar Cita', callback_data: 'cancelar'}]];\n}\n\nreturn [{ json: { chat_id: chatId, text: text, reply_markup: JSON.stringify({inline_keyboard: buttons}) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        176,
+        2336
+      ],
+      "id": "343712cb-f40b-4851-8bff-c615bcb85da2",
+      "name": "Botón Agendar"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": \"{{ $json.text }}\",\n  \"reply_markup\": {{ $json.reply_markup }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        384,
+        2336
+      ],
+      "id": "4587ecd3-b36a-4318-bfd2-19cccf6705a2",
+      "name": "Send Menu Buttons"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  \"text\": {{ JSON.stringify($json.mensaje_final) }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        144,
+        -912
+      ],
+      "id": "8a81cdfd-71e7-443a-b6a1-969ac1303d7b",
+      "name": "Pedir Fecha"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "save_date",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "c0823df7-7240-4e39-8f4b-1ede5500ce55"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "8a8b85d6-885e-4c90-b5c0-c50057573fe9",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "save_notes",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "172c7277-d738-4394-9476-57a0c7094568",
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "save_client",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -544,
+        1856
+      ],
+      "id": "1c48c9cc-32e8-44c7-a983-34d5466737cd",
+      "name": "Detector Respuesta"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions \nSET date = '{{ $('Normalize AI Response').first().json.date }}'::timestamp,\n    step = 'waiting_employee'\nWHERE chat_id = {{ $('Telegram Trigger').item.json.message.from.id }}\nRETURNING date, \n  (SELECT duration_minutes FROM services WHERE id = service_id) as duration_minutes,\n  (SELECT schedule FROM branches WHERE id = branch_id) as branch_schedule;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        1840
+      ],
+      "id": "bb1c6852-cb01-480d-b26a-4d97fdf1334b",
+      "name": "Save Date",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions \nSET employee_id = '{{ $('Telegram Trigger').item.json.callback_query.data.split(\":\")[1] }}'::uuid,\n    step = 'waiting_client'\nWHERE chat_id = {{ $('Telegram Trigger').item.json.callback_query.from.id }};",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        -752
+      ],
+      "id": "84b9a242-1b4f-429d-92df-b7d5273aee71",
+      "name": "Save Employee",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  \"text\": \"Perfecto. Para confirmar tu cita, dime tu nombre completo y número de teléfono.\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -64,
+        -752
+      ],
+      "id": "abd93bd9-c770-4857-a10d-326bd55c0ef9",
+      "name": "HTTP Request3"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions \nSET step = 'completed'\nWHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }};\n\nINSERT INTO appointments (user_id, service_id, branch_id, employee_id, client_name, client_phone, start_time, end_time, notes, status)\nSELECT \n    b.user_id,\n    cs.service_id, \n    cs.branch_id, \n    cs.employee_id, \n    cs.client_name, \n    cs.client_phone, \n    cs.date,\n    cs.date + (COALESCE(s.duration_minutes, 30) || ' minutes')::interval,\n    '',\n    'confirmed'\nFROM chatbot_sessions cs\nINNER JOIN services s ON s.id = cs.service_id\nINNER JOIN branches b ON b.id = cs.branch_id\nWHERE cs.chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }}\nRETURNING \n    id,\n    start_time,\n    end_time,\n    client_name,\n    client_phone,\n    notes,\n    (SELECT chat_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }}) as chat_id,\n    (SELECT name FROM services WHERE id = (SELECT service_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as servicio,\n    (SELECT name FROM branches WHERE id = (SELECT branch_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as sucursal,\n    (SELECT address FROM branches WHERE id = (SELECT branch_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as direccion,\n    (SELECT first_name || ' ' || last_name FROM employees WHERE id = (SELECT employee_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as empleado;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        1536
+      ],
+      "id": "1e7efe53-dec1-44cd-994b-6c54cb7c2ed1",
+      "name": "Create Appointment",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions\nSET branch_id = '{{ $('Telegram Trigger').item.json.callback_query.data.split(\":\")[1] }}'::uuid,\n    step = 'waiting_date'\nWHERE chat_id = {{ $('Telegram Trigger').item.json.callback_query.from.id }}\nRETURNING \n  (SELECT name FROM branches WHERE id = branch_id) as branch_name,\n  (SELECT schedule FROM branches WHERE id = branch_id) as branch_schedule;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        -912
+      ],
+      "id": "f087dca9-f742-4cb1-9686-08c0f9bf47b9",
+      "name": "Save Branch",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{$json.chat_id}}"
+            },
+            {
+              "name": "text",
+              "value": "=✅ ¡Tu cita ha sido confirmada!\n\n📋 Detalles de tu cita:\n👤 Cliente: {{$json.client_name}}\n📞 Teléfono: {{$json.client_phone}}\n\n✂️ Servicio: {{$json.servicio}}\n🏪 Sucursal: {{$json.sucursal}}\n👨 Profesional: {{$json.empleado}}\n\n📅 Fecha: {{ DateTime.fromISO($json.start_time).setZone('America/Mexico_City').toFormat('dd/MM/yyyy') }}\n🕐 Hora: {{ DateTime.fromISO($json.start_time).setZone('America/Mexico_City').toFormat('hh:mm a') }}\n🕐 Fin estimado: {{ DateTime.fromISO($json.end_time).setZone('America/Mexico_City').toFormat('hh:mm a') }}\n\n¡Te esperamos! 💈\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -48,
+        1536
+      ],
+      "id": "52f54ae9-86f3-4978-8a67-457171bb478f",
+      "name": "HTTP Request4"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "=chat_id",
+              "value": "={{$('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id}}"
+            },
+            {
+              "name": "text",
+              "value": "¿Quieres agregar alguna nota sobre cómo te gustaría tu servicio?"
+            },
+            {
+              "name": "reply_markup",
+              "value": "{\"inline_keyboard\":[[{\"text\":\"✅ Sí\",\"callback_data\":\"notes_yes\"},{\"text\":\"❌ No\",\"callback_data\":\"notes_no\"}]]}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -16,
+        2176
+      ],
+      "id": "5ac74ebf-2fc3-45dd-b2ed-d2f76a96270e",
+      "name": "Preguntar Nota"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "-- Insertamos o actualizamos el usuario\nINSERT INTO users (phone, name, created_at, updated_at)\nVALUES (\n  '{{ $('Normalize AI Response').first().json.phone }}',\n  '{{ $('Normalize AI Response').first().json.name }}',\n  now(),\n  now()\n)\nON CONFLICT (phone) \nDO UPDATE SET \n  name = EXCLUDED.name,\n  updated_at = now();\n\n-- Actualizamos la sesión con los datos del usuario\nUPDATE chatbot_sessions \nSET \n  client_name = '{{ $('Normalize AI Response').first().json.name }}',\n  client_phone = '{{ $('Normalize AI Response').first().json.phone }}',\n  user_id = (SELECT id FROM users WHERE phone = '{{ $('Normalize AI Response').first().json.phone }}'),\n  step = 'waiting_notes'\nWHERE chat_id = {{ $('Telegram Trigger').item.json.message.from.id }}\nRETURNING client_name, client_phone, step;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        2176
+      ],
+      "id": "cece49a7-ba2f-42ad-b2fc-bab54571fa56",
+      "name": "Save Client Data",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{$('Telegram Trigger').first().json.callback_query?.from?.id}}"
+            },
+            {
+              "name": "text",
+              "value": "Perfecto. Cuéntame cómo te gustaría tu servicio:"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -256,
+        1360
+      ],
+      "id": "4e963913-f03c-43fa-8a98-3f701bf251f3",
+      "name": "Pedir Detalles Nota"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions \nSET step = 'completed'\nWHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }};\n\nINSERT INTO appointments (user_id, service_id, branch_id, employee_id, client_name, client_phone, start_time, end_time, notes, status)\nSELECT \n    b.user_id,\n    cs.service_id, \n    cs.branch_id, \n    cs.employee_id, \n    cs.client_name, \n    cs.client_phone, \n    (cs.date::timestamp AT TIME ZONE 'America/Mexico_City'),\n    ((cs.date::timestamp + (COALESCE(s.duration_minutes, 30) || ' minutes')::interval) AT TIME ZONE 'America/Mexico_City'),\n    '{{ $('Normalize AI Response').first().json.notes }}',\n    'confirmed'\nFROM chatbot_sessions cs\nINNER JOIN services s ON s.id = cs.service_id\nINNER JOIN branches b ON b.id = cs.branch_id\nWHERE cs.chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }}\nRETURNING \n    id,\n    start_time,\n    end_time,\n    client_name,\n    client_phone,\n    notes,\n    (SELECT chat_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }}) as chat_id,\n    (SELECT name FROM services WHERE id = (SELECT service_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as servicio,\n    (SELECT name FROM branches WHERE id = (SELECT branch_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as sucursal,\n    (SELECT address FROM branches WHERE id = (SELECT branch_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as direccion,\n    (SELECT first_name || ' ' || last_name FROM employees WHERE id = (SELECT employee_id FROM chatbot_sessions WHERE chat_id = {{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }})) as empleado;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        2000
+      ],
+      "id": "295bb817-badc-4b80-8d3a-b815e386d3f4",
+      "name": "Create Appointment with Notes",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Obtenemos la salida en crudo del AI Agent\nlet output = $json.output;\nlet parsedOutput = null;\n\n// EXTRAER EL JSON A PRUEBA DE BALAS (Para esquivar los bloques oscuros que manda Gemini)\nconst jsonRegex = /\\{[\\s\\S]*?\\}/;\nconst match = output.match(jsonRegex);\n\nif (match) {\n  try {\n    let cleanJson = match[0];\n    const jsonParsed = JSON.parse(cleanJson);\n    \n    // Si la estructura trae action, lo adaptamos\n    if (jsonParsed.action) {\n      let action = jsonParsed.action;\n      if (action === \"savedate\") action = \"save_date\";\n      if (action === \"saveclient\") action = \"save_client\";\n      if (action === \"savenotes\") action = \"save_notes\";\n      \n      parsedOutput = {\n        ...jsonParsed,\n        action: action\n      };\n    }\n  } catch(e) {}\n}\n\n// CASO DE FECHA PURA (Ej. 2026-05-11 13:00 sin JSON)\nif (!parsedOutput) {\n  const cleanOutput = output.replace(/```(?:json|JSON)?\\n?/g, '').replace(/```/g, '').trim();\n  const datePattern = /^\\d{4}-\\d{2}-\\d{2}\\s+\\d{2}:\\d{2}$/;\n  if (datePattern.test(cleanOutput)) {\n    parsedOutput = { action: \"save_date\", date: cleanOutput };\n  } else {\n    // Si detectamos \"Nombre Apellido 9991234567\"\n    const clientPattern = /^(.+?)\\s+(\\d{10})$/;\n    const clientMatch = cleanOutput.match(clientPattern);\n    if (clientMatch) {\n      parsedOutput = { action: \"save_client\", name: clientMatch[1].trim(), phone: clientMatch[2] };\n    }\n  }\n}\n\n// 🚨 FIX AUTOMÁTICO PARA ERRORES DE PM DEL AI 🚨\ntry {\n  if (parsedOutput && parsedOutput.action === 'save_date' && parsedOutput.date) {\n    let userText = '';\n    try { \n      const triggerData = $('Telegram Trigger').first().json;\n      userText = String(triggerData.message?.text || triggerData.callback_query?.data || triggerData.text || '').toLowerCase(); \n    } catch(e) {}\n    \n    if (userText.includes('pm') || userText.includes('tarde') || userText.includes('noche') || userText.includes('p.m.')) {\n      let parts = parsedOutput.date.split(' ');\n      if (parts.length === 2) {\n        let timeParts = parts[1].split(':');\n        let hour = parseInt(timeParts[0]);\n        if (hour < 12) {\n          hour += 12;\n          parsedOutput.date = parts[0] + ' ' + hour.toString().padStart(2, '0') + ':' + timeParts[1];\n        }\n      }\n    }\n  }\n} catch(err) {}\n\n// 🚨 MODO ESTRICTO: FIX AUTOMÁTICO PARA LÍMITE DE 7 DÍAS 🚨\ntry {\n  if (parsedOutput && parsedOutput.action === 'save_date' && parsedOutput.date) {\n    const requestedDate = new Date(parsedOutput.date.replace(' ', 'T'));\n    \n    // Rango límite a 14 días (2 semanas completas)\n  const now = new Date();\n  const maxDate = new Date();\n  maxDate.setDate(now.getDate() + 14); // <--- SOLO CAMBIAS ESTE NÚMERO DE   7 a 14\n  maxDate.setHours(23, 59, 59, 999);\n\n  if (requestedDate > maxDate) {\n  parsedOutput = null; \n  output = \"⚠️ Me encantaría agendarte para esa fecha, pero por el momento **nuestra agenda solo funciona con un máximo de 2 semanas de anticipación** 📆.\\n\\n👇 Por favor indícame un día y hora válido dentro de los dias habiles.\"; // <--- Y ACTUALIZAS ESTE TEXTO\n}\n\n    \n    const minDate = new Date();\n    minDate.setHours(0, 0, 0, 0);\n    if (requestedDate < minDate) {\n       parsedOutput = null;\n       output = \"⚠️ Mmm... parece que esa fecha ya pasó.\\n\\n👇 Por favor indícame una fecha a futuro válida.\";\n    }\n  }\n} catch(err) {}\n\n// Retornamos de forma segura para decirle a n8n qué camino tomar\nreturn {\n  json: parsedOutput || { text: output }\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -784,
+        1168
+      ],
+      "id": "d7192911-504d-46cc-a358-0eb3f731eea1",
+      "name": "Normalize AI Response"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').first().json.message?.chat?.id || $('Telegram Trigger').first().json.callback_query?.message?.chat?.id }}",
+        "text": "={{ $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "parse_mode": "Markdown"
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -16,
+        2512
+      ],
+      "id": "a65bc90d-2921-4335-a2d3-639057320c34",
+      "name": "Send a text message2",
+      "webhookId": "50d6df7e-e043-4c86-8f67-b9652410b850",
+      "credentials": {
+        "telegramApi": {
+          "id": "HGI9U8d0j8swBtuS",
+          "name": "Telegram Kyros"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE chatbot_sessions \nSET date = '{{ $('Telegram Trigger').item.json.callback_query.data.split(\"repro:\")[1] }}'::timestamp\nWHERE chat_id = {{ $('Telegram Trigger').item.json.callback_query.from.id }}\nRETURNING date, (SELECT duration_minutes FROM services WHERE id = service_id) as duration_minutes;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        1696
+      ],
+      "id": "42f81127-37e1-4bdb-8609-7f9b785966e6",
+      "name": "Reschedule Save Date",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, s.name as servicio, b.name as sucursal,\n       TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM HH12:MI AM') as fecha_hora,\n       e.first_name || ' ' || e.last_name as empleado\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.client_phone = (\n    SELECT client_phone FROM chatbot_sessions\n    WHERE chat_id = {{ $('Telegram Trigger').item.json.callback_query.from.id }}\n)\nAND a.status = 'confirmed'\nAND a.start_time > NOW()\nORDER BY a.start_time;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        -592
+      ],
+      "id": "8edefcb1-d19b-45de-96c5-64ef212068b1",
+      "name": "Fetch Cancel Appointments",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Telegram Trigger').first().json.callback_query.from.id;\n\nif (items.length === 0 || !items[0].json.id) {\n  return [{\n    json: {\n      chat_id: chatId,\n      text: '📭 No tienes citas confirmadas pendientes.\\n\\nSi deseas agendar una nueva cita, usa el botón 📅 Agendar Cita.',\n      reply_markup: JSON.stringify({\n        inline_keyboard: [[{text: '📅 Agendar Cita', callback_data: 'agendar'}]]\n      })\n    }\n  }];\n}\n\nconst buttons = items.map(item => [{\n  text: `📅 ${item.json.fecha_hora} - ${item.json.servicio} (${item.json.sucursal})`,\n  callback_data: `cancel_apt:${item.json.id}`\n}]);\n\nreturn [{\n  json: {\n    chat_id: chatId,\n    text: '❌ ¿Cuál cita deseas cancelar?',\n    reply_markup: JSON.stringify({ inline_keyboard: buttons })\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        -592
+      ],
+      "id": "afd3ebd8-9429-46c9-9999-118c0ff77627",
+      "name": "Format Cancel Buttons"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.telegram.org/bot{{ $('Telegram Trigger').first().json.callback_query.from.id && '8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c' }}/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": \"{{ $json.text }}\",\n  \"reply_markup\": {{ $json.reply_markup }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        144,
+        -592
+      ],
+      "id": "a8fde74e-fee4-4662-880e-f164d913d73e",
+      "name": "Send Cancel List"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET status = 'cancelled'\nWHERE id = '{{ $('Telegram Trigger').item.json.callback_query.data.split(\"cancel_exec:\")[1] }}'::uuid\nRETURNING id,\n  (SELECT name FROM services WHERE id = service_id) as servicio,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI AM') as hora;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        -256
+      ],
+      "id": "d5d027c4-9931-4350-872c-b9644d4acc36",
+      "name": "Execute Cancel",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  \"text\": \"✅ Tu cita ha sido cancelada.\\n\\n📋 Cita cancelada:\\n✂️ Servicio: {{ $json.servicio }}\\n📅 Fecha: {{ $json.fecha }}\\n🕐 Hora: {{ $json.hora }}\\n\\nSi deseas agendar una nueva cita, usa el botón 📅 Agendar Cita.\",\n  \"reply_markup\": {\n    \"inline_keyboard\": [[{\"text\": \"📅 Agendar Cita\", \"callback_data\": \"agendar\"}]]\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -64,
+        -256
+      ],
+      "id": "d2a13d8c-3ac2-41d6-bb81-3491ac222e9a",
+      "name": "Send Cancel Confirmation"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, s.name as servicio, b.name as sucursal,\n       TO_CHAR(a.start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM HH12:MI AM') as fecha_hora,\n       e.first_name || ' ' || e.last_name as empleado\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN branches b ON b.id = a.branch_id\nJOIN employees e ON e.id = a.employee_id\nWHERE a.client_phone = (\n    SELECT client_phone FROM chatbot_sessions\n    WHERE chat_id = {{ $('Telegram Trigger').item.json.callback_query.from.id }}\n)\nAND a.status = 'confirmed'\nAND a.start_time >= CURRENT_DATE\nORDER BY a.start_time;\n\n\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        80
+      ],
+      "id": "14629ad6-c2bb-425e-8b5c-3c56b00a1fda",
+      "name": "Fetch Edit Appointments",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Telegram Trigger').first().json.callback_query.from.id;\nif (items.length === 0 || !items[0].json.id) {\n  return [{ json: { chat_id: chatId, text: '📭 No tienes citas confirmadas para editar.\\n\\nSi deseas agendar una nueva cita, usa el botón 📅 Agendar Cita.', reply_markup: JSON.stringify({ inline_keyboard: [[{text: '📅 Agendar Cita', callback_data: 'agendar'}]] }) } }];\n}\nconst buttons = items.map(item => [{ text: `📅 ${item.json.fecha_hora} - ${item.json.servicio} (${item.json.sucursal})`, callback_data: `edit_apt:${item.json.id}` }]);\nreturn [{ json: { chat_id: chatId, text: '✏️ ¿Cuál cita deseas editar?', reply_markup: JSON.stringify({ inline_keyboard: buttons }) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        80
+      ],
+      "id": "f57bc96d-a784-409a-98de-e84a77591ee7",
+      "name": "Format Edit Buttons"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": {{ JSON.stringify($json.text) }},\n  \"reply_markup\": {{ $json.reply_markup }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        144,
+        80
+      ],
+      "id": "f0095b65-9efd-464b-9be8-b418f398b9dc",
+      "name": "Send Edit List"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Telegram Trigger').first().json.callback_query.from.id;\nconst aptId = $('Telegram Trigger').first().json.callback_query.data.split('edit_apt:')[1];\nreturn [{ json: { chat_id: chatId, text: '✏️ ¿Qué deseas cambiar de tu cita?', reply_markup: JSON.stringify({ inline_keyboard: [[{text: '📅 Fecha/Hora', callback_data: 'edit_date:' + aptId}], [{text: '✂️ Servicio', callback_data: 'edit_svc:' + aptId}], [{text: '👨 Profesional', callback_data: 'edit_emp:' + aptId}]] }) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        240
+      ],
+      "id": "5a397bd3-63c1-405f-ad70-740f8e63cecc",
+      "name": "Build Edit Options"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": \"{{ $json.text }}\",\n  \"reply_markup\": {{ $json.reply_markup }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -64,
+        240
+      ],
+      "id": "ea292a05-4641-412a-b352-21f94d0ae440",
+      "name": "Send Edit Options"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT a.id, a.employee_id, a.service_id, a.branch_id,\n       s.duration_minutes, s.name as servicio,\n       e.first_name || ' ' || e.last_name as empleado,\n       b.schedule as branch_schedule,\n       (SELECT json_agg(json_build_object('start', to_char(a2.start_time AT TIME ZONE 'America/Mexico_City', 'YYYY-MM-DD HH24:MI'), 'duration', COALESCE(s2.duration_minutes, 30)))\n        FROM appointments a2 JOIN services s2 ON s2.id = a2.service_id\n        WHERE a2.employee_id = a.employee_id AND a2.status = 'confirmed'\n          AND a2.start_time >= CURRENT_DATE AND a2.start_time < CURRENT_DATE + INTERVAL '4 days'\n          AND a2.id != a.id\n       ) as existing_appointments\nFROM appointments a\nJOIN services s ON s.id = a.service_id\nJOIN employees e ON e.id = a.employee_id\nJOIN branches b ON b.id = a.branch_id\nWHERE a.id::text LIKE (\n  CASE \n    WHEN '{{ $('Telegram Trigger').item.json.callback_query.data }}' LIKE 'edit_date:%' \n      THEN split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', 'edit_date:', 2)\n    WHEN '{{ $('Telegram Trigger').item.json.callback_query.data }}' LIKE 'esvc:%' \n      THEN split_part(split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', 'esvc:', 2), ':', 1)\n  END\n) || '%';\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        48,
+        560
+      ],
+      "id": "13005d75-7340-438c-8a2c-60357ae3cc65",
+      "name": "Fetch Available Slots",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Telegram Trigger').first().json.callback_query.from.id;\nconst apt = items[0].json;\n\nconst callbackData = $('Telegram Trigger').first().json.callback_query.data;\nlet aptId = '';\nif (callbackData.includes('edit_date:')) {\n  aptId = callbackData.split('edit_date:')[1];\n} else if (callbackData.includes('esvc:')) {\n  aptId = callbackData.split('esvc:')[1].split(':')[0];\n}\n\nconst shortApt = aptId.substring(0, 8);\nconst duration = apt.duration_minutes || 30;\nconst existing = apt.existing_appointments\n  ? (typeof apt.existing_appointments === 'string' ? JSON.parse(apt.existing_appointments) : apt.existing_appointments)\n  : [];\n\n// Leer horario de la sucursal\nlet branchSchedule = apt.branch_schedule || [];\nif (typeof branchSchedule === 'string') {\n  try { branchSchedule = JSON.parse(branchSchedule); } catch(e) { branchSchedule = []; }\n}\n// Crear mapa día -> { open, close }  (día 0=Lun ... 6=Dom, igual que la BD)\nconst scheduleMap = {};\nfor (const s of branchSchedule) {\n  if (s.active) scheduleMap[s.day] = s;\n}\n\n// Fecha/hora actual en México\nconst mxNow = new Date(new Date().toLocaleString(\"en-US\", { timeZone: \"America/Mexico_City\" }));\nconst mxYear = mxNow.getFullYear();\nconst mxMonth = mxNow.getMonth();\nconst mxDay = mxNow.getDate();\nconst mxHour = mxNow.getHours();\nconst mxMinute = mxNow.getMinutes();\n\nconst buttons = [];\n\nfor (let d = 0; d <= 2; d++) {\n  const day = new Date(mxYear, mxMonth, mxDay + d, 12, 0, 0);\n  \n  // Mapeo: JS getDay() 0=Dom,1=Lun...6=Sáb → BD 0=Lun...6=Dom\n  const jsDay = day.getDay();\n  const dbDay = jsDay === 0 ? 6 : jsDay - 1;\n  \n  const sched = scheduleMap[dbDay];\n  if (!sched) continue; // día cerrado según horario real\n  \n  // Parsear open/close de la sucursal (formato \"HH:MM\")\n  const [openH] = sched.open.split(':').map(Number);\n  const [closeH, closeM] = sched.close.split(':').map(Number);\n  \n  const ds = day.getFullYear() + '-' + String(day.getMonth() + 1).padStart(2, '0') + '-' + String(day.getDate()).padStart(2, '0');\n  const dl = day.toLocaleDateString('es-MX', { weekday: 'short', day: 'numeric', month: 'short' });\n\n  const row = [];\n  for (let h = openH; h < closeH; h++) {\n    // Validar que hay tiempo suficiente antes del cierre\n    const slotEndMinutes = h * 60 + duration;\n    const closeMinutes = closeH * 60 + closeM;\n    if (slotEndMinutes > closeMinutes) continue;\n\n    // Candado de tiempo: si es hoy, saltar horas pasadas o muy próximas\n    if (d === 0) {\n      if (h < mxHour) continue;\n      if (h === mxHour && mxMinute > 0) continue;\n    }\n\n    // Verificar conflicto con citas existentes\n    const ms = new Date(ds + 'T' + String(h).padStart(2, '0') + ':00:00');\n    const me = new Date(ms.getTime() + duration * 60000);\n    let conflict = false;\n    for (const ex of existing) {\n      const es = new Date(ex.start.replace(' ', 'T'));\n      const ee = new Date(es.getTime() + ex.duration * 60000);\n      if (ms < ee && me > es) { conflict = true; break; }\n    }\n    if (!conflict) {\n      const h12 = h > 12 ? h - 12 : h === 0 ? 12 : h;\n      const ap = h >= 12 ? 'PM' : 'AM';\n      row.push({\n        text: h12 + ':00 ' + ap,\n        callback_data: 'edt:' + shortApt + ':' + ds + ' ' + String(h).padStart(2, '0') + '00'\n      });\n    }\n  }\n\n  if (row.length > 0) {\n    buttons.push([{ text: '📅 ' + dl, callback_data: 'noop' }]);\n    for (let i = 0; i < row.length; i += 4) buttons.push(row.slice(i, i + 4));\n  }\n}\n\nif (buttons.length === 0) {\n  return [{ json: { chat_id: chatId, text: '😕 No hay horarios disponibles.', reply_markup: JSON.stringify({ inline_keyboard: [[{ text: '🔙 Volver', callback_data: 'editar' }]] }) } }];\n}\n\nreturn [{ json: { chat_id: chatId, text: '📅 Reprogramemos esto. Nuevo horario para ' + apt.servicio + ' con ' + apt.empleado + ':', reply_markup: JSON.stringify({ inline_keyboard: buttons }) } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        560
+      ],
+      "id": "64e9a7f4-c39b-4374-bf7e-db85f1a1289c",
+      "name": "Format Date Slots"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": \"{{ $json.text }}\",\n  \"reply_markup\": {{ $json.reply_markup }}\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        560
+      ],
+      "id": "435e129f-a5cd-45bd-864b-cbb435b5b829",
+      "name": "Send Date Slots"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET start_time = '{{ $('Telegram Trigger').item.json.callback_query.data.split(':')[2].replace(/(\\d{2})(\\d{2})$/, '$1:$2:00') }}'::timestamp AT TIME ZONE 'America/Mexico_City',\n    end_time = '{{ $('Telegram Trigger').item.json.callback_query.data.split(':')[2].replace(/(\\d{2})(\\d{2})$/, '$1:$2:00') }}'::timestamp AT TIME ZONE 'America/Mexico_City' + (COALESCE((SELECT duration_minutes FROM services WHERE id = service_id), 30) || ' minutes')::interval\nWHERE id::text LIKE '{{ $('Telegram Trigger').item.json.callback_query.data.split(':')[1] }}%'\nRETURNING id,\n  (SELECT name FROM services WHERE id = service_id) as servicio,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora,\n  (SELECT first_name || ' ' || last_name FROM employees WHERE id = employee_id) as empleado;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        1040
+      ],
+      "id": "80400027-d359-4679-8804-214ce57ac7c2",
+      "name": "Execute Edit Date",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT sb.service_id, s.name as servicio, s.duration_minutes\nFROM service_branches sb\nJOIN services s ON s.id = sb.service_id\nWHERE sb.branch_id = (SELECT branch_id FROM appointments WHERE id::text LIKE '{{ $('Telegram Trigger').item.json.callback_query.data.split(\"edit_svc:\")[1] }}%')\nORDER BY s.name;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -272,
+        400
+      ],
+      "id": "8251596e-c044-42d9-9d0b-f4802d512998",
+      "name": "Fetch Edit Services",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Telegram Trigger').first().json.callback_query.from.id;\nconst aptId = $('Telegram Trigger').first().json.callback_query.data.split('edit_svc:')[1];\nconst shortApt = aptId.substring(0, 8);\nconst buttons = items.map(item => {\n  const shortSvc = String(item.json.service_id).substring(0, 8);\n  return [{ text: '✂️ ' + item.json.servicio + ' (' + item.json.duration_minutes + ' min)', callback_data: 'esvc:' + shortApt + ':' + shortSvc }];\n});\nreturn [{ json: { chat_id: chatId, text: '✂️ Selecciona el nuevo servicio:', reply_markup: JSON.stringify({inline_keyboard: buttons}) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -64,
+        400
+      ],
+      "id": "1b6e8b25-aeb4-4d87-a241-b455563e2b40",
+      "name": "Format Service Buttons"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": \"{{ $json.text }}\",\n  \"reply_markup\": {{ $json.reply_markup }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        144,
+        400
+      ],
+      "id": "001a8218-f8c7-4ad5-8980-15550650b5bc",
+      "name": "Send Service List Edit"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH params AS (\n  SELECT \n    split_part(split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', 'esvc:', 2), ':', 1) AS apt_short_id,\n    split_part(split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', 'esvc:', 2), ':', 2) AS new_svc_short_id\n),\ncita_actual AS (\n  SELECT a.id, a.employee_id, a.start_time\n  FROM appointments a, params\n  WHERE a.id::text LIKE params.apt_short_id || '%'\n),\nnuevo_servicio AS (\n  SELECT id, COALESCE(duration_minutes, 30) as duracion\n  FROM services, params\n  WHERE id::text LIKE params.new_svc_short_id || '%'\n),\nsiguiente_cita AS (\n  SELECT a.start_time \n  FROM appointments a, cita_actual c\n  WHERE a.employee_id = c.employee_id\n    AND a.status = 'confirmed' \n    AND a.start_time >= c.start_time\n    AND a.id != c.id\n  ORDER BY a.start_time ASC\n  LIMIT 1\n),\nverificacion AS (\n  SELECT \n    CASE \n      WHEN NOT EXISTS (SELECT 1 FROM siguiente_cita) THEN false\n      WHEN (c.start_time + (n.duracion * interval '1 minute')) > (SELECT start_time FROM siguiente_cita) THEN true\n      ELSE false\n    END as hay_choque\n  FROM cita_actual c, nuevo_servicio n\n),\nactualizacion AS (\n  UPDATE appointments a\n  SET service_id = (SELECT id FROM nuevo_servicio),\n      end_time = a.start_time + ((SELECT duracion FROM nuevo_servicio) * interval '1 minute')\n  FROM params, verificacion v\n  WHERE a.id::text LIKE params.apt_short_id || '%'\n  RETURNING a.id\n)\nSELECT v.hay_choque FROM verificacion v;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -336,
+        704
+      ],
+      "id": "0a52eb32-7bd5-4863-980a-00cdb6971f0a",
+      "name": "Execute Edit Service",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH apt_short AS (\n   SELECT split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', ':', 2) AS val\n),\napt AS (\n   SELECT a.id, a.branch_id, a.employee_id, a.service_id, a.start_time, s.job_role_id\n   FROM appointments a\n   JOIN services s ON s.id = a.service_id\n   JOIN apt_short p ON a.id::text LIKE p.val || '%'\n   LIMIT 1\n)\nSELECT e.id as employee_id, e.first_name || ' ' || e.last_name as empleado, e.role as role\nFROM employees e, apt\nWHERE e.branch_id = apt.branch_id\n  AND e.id != apt.employee_id\n  AND (\n    apt.job_role_id IS NULL\n    OR TRIM(LOWER(e.role::text)) IN (SELECT TRIM(LOWER(name::text)) FROM job_roles WHERE id = apt.job_role_id)\n    OR e.role::text = apt.job_role_id::text\n  )\n  AND NOT EXISTS (\n    SELECT 1 FROM appointments a2\n    JOIN services s2 ON s2.id = a2.service_id\n    WHERE a2.employee_id = e.id\n      AND a2.status = 'confirmed'\n      AND a2.id != apt.id\n      AND apt.start_time < (a2.start_time + (COALESCE(s2.duration_minutes,30) * interval '1 minute'))\n      AND (apt.start_time + (COALESCE((SELECT duration_minutes FROM services WHERE id = apt.service_id),30) * interval '1 minute')) > a2.start_time\n  );\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        48,
+        880
+      ],
+      "id": "b2bc89b2-596d-4626-a110-b7ec9f189cb9",
+      "name": "Fetch Edit Employees",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const chatId = $('Telegram Trigger').first().json.callback_query.from.id;\nconst aptId = $('Telegram Trigger').first().json.callback_query.data.split(':')[1];\nconst shortApt = aptId.substring(0, 8);\nif (items.length === 0 || !items[0].json.employee_id) {\n  return [{ json: { chat_id: chatId, text: '😕 No hay otros profesionales disponibles en este horario.', reply_markup: JSON.stringify({inline_keyboard: [[{text:'🔙 Volver', callback_data:'edit_apt:'+aptId}]]}) } }];\n}\nconst buttons = items.map(item => {\n  const shortEmp = String(item.json.employee_id).substring(0, 8);\n  return [{ text: '👨 ' + item.json.empleado + ' (' + item.json.role + ')', callback_data: 'eemp:' + shortApt + ':' + shortEmp }];\n});\nreturn [{ json: { chat_id: chatId, text: '👨 Selecciona el nuevo profesional:', reply_markup: JSON.stringify({inline_keyboard: buttons}) } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        880
+      ],
+      "id": "2669358f-bf3c-4036-a113-75e8da06cb27",
+      "name": "Format Employee Buttons"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $json.chat_id }},\n  \"text\": \"{{ $json.text }}\",\n  \"reply_markup\": {{ $json.reply_markup }}\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        432,
+        880
+      ],
+      "id": "40b2602b-3fad-474a-9322-c880dee01799",
+      "name": "Send Employee List Edit"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE appointments\nSET employee_id = (SELECT id FROM employees WHERE id::text LIKE split_part(split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', 'eemp:', 2), ':', 2) || '%')\nWHERE id::text LIKE split_part(split_part('{{ $('Telegram Trigger').item.json.callback_query.data }}', 'eemp:', 2), ':', 1) || '%'\nRETURNING id,\n  (SELECT name FROM services WHERE id = service_id) as servicio,\n  (SELECT first_name || ' ' || last_name FROM employees WHERE id = employee_id) as empleado,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'DD/MM/YYYY') as fecha,\n  TO_CHAR(start_time AT TIME ZONE 'America/Mexico_City', 'HH12:MI PM') as hora;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.6,
+      "position": [
+        -256,
+        1200
+      ],
+      "id": "6c6438a2-1b0f-492b-af04-1e5f493b0c75",
+      "name": "Execute Edit Employee",
+      "credentials": {
+        "postgres": {
+          "id": "Hf4I5ilOtv4G5vXW",
+          "name": "API_KYROS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"chat_id\": {{ $('Telegram Trigger').item.json.callback_query.from.id }},\n  \"text\": \"✅ ¡Tu cita ha sido actualizada!\\n\\n📝 Detalles de tu cita:\\n👤 Cliente: {{ $json.cliente }}\\n📞 Teléfono: {{ $json.telefono }}\\n\\n✂️ Servicio: {{ $json.servicio }}\\n🏪 Sucursal: {{ $json.sucursal }}\\n👨‍💼 Profesional: {{ $json.empleado }}\\n\\n📅 Fecha: {{ $json.fecha }}\\n🕐 Hora: {{ $json.hora }}\\n⏳ Fin estimado: {{ $json.hora_fin }}\\n\\n¡Te esperamos! 💈\",\n  \"reply_markup\": {\n    \"inline_keyboard\": [[{\"text\": \"📅 Agendar Cita\", \"callback_data\": \"agendar\"}],[{\"text\": \"✏️ Editar Cita\", \"callback_data\": \"editar\"},{\"text\": \"❌ Cancelar Cita\", \"callback_data\": \"cancelar\"}]]\n  }\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        128,
+        1040
+      ],
+      "id": "dbde071d-aa09-41f4-aabc-c2ef34524f72",
+      "name": "Send Edit Confirmation"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1b1ee60d-de83-4608-9ce9-03f6b6830534",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+              "rightValue": "/start",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "75505e2a-7f36-41c7-a66a-21906295d1ab",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+              "rightValue": "agendar",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "a2b3c4d5-1234-5678-9abc-def012345678",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+              "rightValue": "editar",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "b3c4d5e6-2345-6789-abcd-ef0123456789",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+              "rightValue": "cancelar",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "c4d5e6f7-3456-789a-bcde-f01234567890",
+              "leftValue": "={{ $('Telegram Trigger').item.json.message.text }}",
+              "rightValue": "cita",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -256,
+        2352
+      ],
+      "id": "2ff44053-170c-452f-a38a-72da43a39a6e",
+      "name": "Check if Date Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "// BLOQUE 2: CÓDIGO CORREGIDO PARA \"Validate Date vs Schedule\" \n\nconst session = items[0].json;\nconst duration = session.duration_minutes || 30;\n\nconst dateStr = String(session.date);\nconst match = dateStr.match(/(\\d{4})-(\\d{2})-(\\d{2})[T ](\\d{2}):(\\d{2})/);\nif (!match) return { json: { valid: true, ...session } };\n\n// Forzamos creación de fecha manual para evitar desfases UTC automáticos\nconst localDate = new Date(\n  parseInt(match[1]), parseInt(match[2]) - 1, parseInt(match[3]),\n  parseInt(match[4]), parseInt(match[5])\n);\n\nconst jsDayOfWeek = localDate.getDay();\nconst dbDayOfWeek = jsDayOfWeek === 0 ? 6 : jsDayOfWeek - 1;\n\nconst requestedTotalMin = localDate.getHours() * 60 + localDate.getMinutes();\nconst endTotalMin = requestedTotalMin + duration;\n\nlet schedule = session.branch_schedule || [];\nif (typeof schedule === 'string') {\n  try { schedule = JSON.parse(schedule); } catch(e) { schedule = []; }\n}\n\nconst daySchedule = schedule.find(s => s.day === dbDayOfWeek);\n\nlet chatId = '';\ntry {\n  chatId = $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id;\n} catch(e) {}\n\nconst dayNames = ['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];\nconst dayName = dayNames[dbDayOfWeek];\n\nif (!daySchedule || daySchedule.active === false || daySchedule.active === undefined) {\n  return { json: { valid: false, chat_id: chatId,\n    text: `❌ Lo sentimos, la sucursal está cerrada el ${dayName}.\\n\\n¿Qué día y hora prefieres?` } };\n}\n\nconst [openH, openM] = (daySchedule.open || '09:00').split(':').map(Number);\nconst openTotalMin = openH * 60 + openM;\nconst [closeH, closeM] = (daySchedule.close || '20:00').split(':').map(Number);\nlet closeTotalMin = closeH * 60 + closeM;\nif (closeTotalMin === 0) closeTotalMin = 1440;\n\nif (requestedTotalMin < openTotalMin) {\n  return { json: { valid: false, chat_id: chatId,\n    text: `❌ La sucursal abre a las ${daySchedule.open} el ${dayName}.\\n\\n¿A qué hora prefieres?` } };\n}\n\nif (endTotalMin > closeTotalMin) {\n  // Calcular el último slot disponible\n  const lastSlotMin = closeTotalMin - duration;\n  const lastSlotH = Math.floor(lastSlotMin / 60);\n  const lastSlotM = lastSlotMin % 60;\n  const lastSlot = `${lastSlotH.toString().padStart(2, '0')}:${lastSlotM.toString().padStart(2, '0')}`;\n  \n  return { json: { valid: false, chat_id: chatId,\n    text: `❌ El servicio dura ${duration} min, la sucursal cierra a las ${daySchedule.close} el ${dayName}.\\n\\nÚltimo horario disponible: ${lastSlot}. ¿Qué hora prefieres?` } };\n}\n\nreturn { json: { valid: true, ...session } };\n"
+      },
+      "id": "a4cd6f1e-b2e1-4226-b2a0-35df974ab938",
+      "name": "Validate Date vs Schedule",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -48,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $json.chat_id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.text }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b6d5e8e6-0326-4e6d-bd4a-86d5215c6ba0",
+      "name": "Send Date Invalid",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        320,
+        1856
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "986afdf2-487e-480e-801e-eb6a59e02093",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "7c760829-f849-4a58-8778-e622a0427cc3",
+      "name": "Is Date Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        144,
+        1840
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wsnofgniiifuhqopqctm.supabase.co/functions/v1/create-mp-preference",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"cita_id\": \"{{ $('Create Appointment').isExecuted ? $('Create Appointment').first().json.id : $('Create Appointment with Notes').first().json.id }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        160,
+        1536
+      ],
+      "id": "32b4f81d-5691-4605-b2d9-a17999781e3d",
+      "name": "MercadoPago API"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "854a5fd6-2732-4b39-9dbf-fce6a0c69c7a",
+              "leftValue": "={{ $json.init_point }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        336,
+        1536
+      ],
+      "id": "cdee5e51-7094-41c5-8fec-fdc9b769d5ca",
+      "name": "If1"
+    },
+    {
+      "parameters": {
+        "url": "https://api.telegram.org/bot8469521972:AAFZE8mYlnzQrYakCr7tZrKC0UahcNd1f3c/sendMessage",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "=={{ $('Telegram Trigger').first().json.message?.from?.id || $('Telegram Trigger').first().json.callback_query?.from?.id }}\n"
+            },
+            {
+              "name": "text",
+              "value": "=={{ '💳 Si prefieres asegurar tu lugar, aquí tienes el Link de Pago:\\n👉 ' + $json.init_point }}\n"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        560,
+        1360
+      ],
+      "id": "b4f13aa6-0480-4359-afeb-4b41dcbe4b13",
+      "name": "HTTP Request5"
+    }
+  ],
+  "connections": {
+    "Code in JavaScript3": {
+      "main": [
+        [
+          {
+            "node": "Pedir Fecha",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Fetch Available Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Employees",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Final Edit Details": {
+      "main": [
+        [
+          {
+            "node": "Send Edit Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Cancel Details": {
+      "main": [
+        [
+          {
+            "node": "Ask Cancel Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Router Principal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Normalize AI Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many rows": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message1": {
+      "main": [
+        [
+          {
+            "node": "Botón Agendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query2": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router Principal": {
+      "main": [
+        [
+          {
+            "node": "Get many rows",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute a SQL query2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Branch",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Cancel Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cancel Aborted Message",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Cancel",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Cancel Details",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Appointments",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Edit Options",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Services",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Available Slots",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Edit Service",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fetch Edit Employees",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Edit Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Execute Edit Employee",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Pedir Detalles Nota",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Appointment",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Reschedule Save Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Botón Agendar": {
+      "main": [
+        [
+          {
+            "node": "Send Menu Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Detector Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Save Date",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Appointment with Notes",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Save Client Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check if Date Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Date": {
+      "main": [
+        [
+          {
+            "node": "Validate Date vs Schedule",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Employee": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Branch": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request4": {
+      "main": [
+        [
+          {
+            "node": "MercadoPago API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Client Data": {
+      "main": [
+        [
+          {
+            "node": "Preguntar Nota",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Appointment with Notes": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize AI Response": {
+      "main": [
+        [
+          {
+            "node": "Detector Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reschedule Save Date": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Cancel Appointments": {
+      "main": [
+        [
+          {
+            "node": "Format Cancel Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Cancel Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Cancel List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Cancel": {
+      "main": [
+        [
+          {
+            "node": "Send Cancel Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Edit Appointments": {
+      "main": [
+        [
+          {
+            "node": "Format Edit Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Edit Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Edit List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Edit Options": {
+      "main": [
+        [
+          {
+            "node": "Send Edit Options",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Available Slots": {
+      "main": [
+        [
+          {
+            "node": "Format Date Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Date Slots": {
+      "main": [
+        [
+          {
+            "node": "Send Date Slots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Edit Date": {
+      "main": [
+        [
+          {
+            "node": "Fetch Final Edit Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Edit Services": {
+      "main": [
+        [
+          {
+            "node": "Format Service Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Service Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Service List Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Edit Service": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Edit Employees": {
+      "main": [
+        [
+          {
+            "node": "Format Employee Buttons",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Employee Buttons": {
+      "main": [
+        [
+          {
+            "node": "Send Employee List Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute Edit Employee": {
+      "main": [
+        [
+          {
+            "node": "Fetch Final Edit Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check if Date Error": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a text message2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Date vs Schedule": {
+      "main": [
+        [
+          {
+            "node": "Is Date Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Date Valid?": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Date Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "MercadoPago API": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request5",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "1a6704f28b4360f46e32cac2e2958dc13fba245690ff3edd7006a2a7e17da3a4"
+  }
+}

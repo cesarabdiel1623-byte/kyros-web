@@ -1,0 +1,131 @@
+.profile-container {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 100%;
+    box-sizing: border-box;
+}
+
+.profile-header {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 40px;
+}
+
+.avatar-wrapper {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    margin-bottom: 24px;
+    overflow: hidden;
+    background-color: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.avatar-placeholder {
+    font-size: 48px;
+    color: #673AB7;
+    font-weight: bold;
+}
+
+.name {
+    font-size: 24px;
+    font-weight: bold;
+    margin: 0 0 8px 0;
+    color: #333;
+}
+
+.email {
+    font-size: 16px;
+    color: #757575;
+    margin: 0 0 16px 0;
+}
+
+.business-badge {
+    background: rgba(103, 58, 183, 0.1);
+    color: #673AB7;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.options-list {
+    width: 100%;
+    margin-bottom: 40px;
+}
+
+.option-item {
+    display: flex;
+    align-items: center;
+    background: white;
+    padding: 16px;
+    border-radius: 16px;
+    border: 1px solid #f0f0f0;
+    margin-bottom: 12px;
+    cursor: pointer;
+}
+
+.icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(103, 58, 183, 0.1);
+    color: #673AB7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.text-content {
+    flex: 1;
+    margin-left: 16px;
+    display: flex;
+    flex-direction: column;
+}
+
+.opt-title {
+    font-weight: bold;
+    font-size: 16px;
+}
+
+.opt-subtitle {
+    font-size: 13px;
+    color: #757575;
+}
+
+.arrow {
+    color: #e0e0e0;
+}
+
+.logout-btn {
+    width: 100%;
+    padding: 16px;
+    background: white;
+    border: 1px solid #ffcdd2;
+    color: #f44336;
+    border-radius: 30px;
+    font-size: 16px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.logout-btn:hover {
+    background: #ffebee;
+}

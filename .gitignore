@@ -1,0 +1,11 @@
+node_modules/
+.env
+build/
+.dart_tool/
+.vscode/
+.idea/
+kyros_bot/.angular/
+Kyros web/kyros-angular/.angular/
+Kyros web/kyros-angular/node_modules/
+Kyros/build/
+Kyros/.dart_tool/

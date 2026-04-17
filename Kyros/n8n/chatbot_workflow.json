@@ -1,0 +1,105 @@
+{
+  "name": "Kyros Chatbot (Telegram + Gemini)",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "telegram-trigger",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [
+        460,
+        300
+      ],
+      "webhookId": "your-webhook-id"
+    },
+    {
+      "parameters": {
+        "model": "gemini-pro",
+        "prompt": "={{ $json.message.text }}",
+        "options": {
+          "systemInstruction": "Eres KyrosBot, el asistente virtual de una barbería/estética. Tu objetivo es ayudar a los clientes a agendar citas.\n\nTienes acceso a herramientas para consultar disponibilidad y agendar citas. \n\n1. Primero saluda amablemente.\n2. Si piden cita, pregunta qué servicio desean (corte, barba, tinte, etc.).\n3. Consulta los servicios disponibles con la herramienta `get_services` si no sabes cuáles hay.\n4. Una vez sepas el servicio, pregunta la fecha y hora deseada.\n5. Usa `check_availability` para ver si hay hueco.\n6. Si hay hueco, pide el nombre y teléfono para confirmar.\n7. Finalmente usa `create_appointment` para agendar.\n\nSé conciso y amable. Habla siempre en español."
+        }
+      },
+      "id": "gemini-agent",
+      "name": "Gemini Agent",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        680,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from bot_get_services()"
+      },
+      "id": "tool-get-services",
+      "name": "Tool: Get Services",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select * from bot_check_availability($1, $2)",
+        "values": [
+          "={{ $json.date }}",
+          "={{ $json.service_id }}"
+        ]
+      },
+      "id": "tool-check-availability",
+      "name": "Tool: Check Availability",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        900,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "select bot_create_appointment($1, $2, $3, $4, $5)",
+        "values": [
+          "={{ $json.client_name }}",
+          "={{ $json.client_phone }}",
+          "={{ $json.service_id }}",
+          "={{ $json.date }}",
+          "={{ $json.time }}"
+        ]
+      },
+      "id": "tool-create-appointment",
+      "name": "Tool: Create Appointment",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [
+        900,
+        600
+      ]
+    }
+  ],
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Gemini Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

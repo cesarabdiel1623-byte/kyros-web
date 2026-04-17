@@ -1,0 +1,939 @@
+/* ================================================ */
+/* BASE STYLES                                       */
+/* ================================================ */
+body {
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* ========================================================== */
+/* DARK MODE - Diseño oscuro profesional para Kyros           */
+/* Paleta: Fondo #151514 | Tarjetas #1e1e1c | Borde #2a2a28  */
+/* ========================================================== */
+
+/* --- Variables de color dark mode --- */
+html.dark-mode,
+body.dark-mode {
+    background-color: #151514 !important;
+    color: #e8e8e6 !important;
+    min-height: 100vh;
+}
+
+/* Global native elements dark mode fallback */
+html.dark-mode select,
+html.dark-mode input,
+html.dark-mode textarea {
+    background-color: #1e1e1c;
+    color: #f0f0ee;
+    border-color: #2a2a28;
+}
+
+html.dark-mode option {
+    background-color: #1e1e1c;
+    color: #f0f0ee;
+}
+
+html.dark-mode option:disabled {
+    background-color: #1e1e1c;
+    color: #666664;
+}
+
+/* ======================== */
+/*  CALENDARIO              */
+/* ======================== */
+body.dark-mode .calendar-page {
+    background: #151514 !important;
+}
+
+body.dark-mode .calendar-card {
+    background: #1e1e1c !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .month-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .weekday-row span {
+    color: #666664 !important;
+}
+
+body.dark-mode .day-cell {
+    color: #d8d8d6 !important;
+}
+
+body.dark-mode .day-cell:hover {
+    background: #2a3a4a !important;
+    color: #60a5fa !important;
+}
+
+body.dark-mode .day-cell.other-month {
+    color: #444442 !important;
+}
+
+body.dark-mode .day-cell.today:not(.selected) {
+    border-color: #60a5fa !important;
+    color: #60a5fa !important;
+}
+
+body.dark-mode .day-cell.selected {
+    background: #1976D2 !important;
+    color: white !important;
+}
+
+body.dark-mode .nav-btn {
+    background: #222220 !important;
+    color: #a0a09e !important;
+}
+
+body.dark-mode .nav-btn:hover {
+    background: #2a2a28 !important;
+    color: #60a5fa !important;
+}
+
+/* Filtro de sucursal */
+body.dark-mode .filter-card {
+    background: #1e1e1c !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .filter-btn {
+    background: #1e1e1c !important;
+    color: #e8e8e6 !important;
+}
+
+body.dark-mode .filter-btn:hover {
+    background: #222220 !important;
+}
+
+body.dark-mode .filter-arrow {
+    color: #666664 !important;
+}
+
+body.dark-mode .branch-list {
+    border-top-color: #2a2a28 !important;
+}
+
+body.dark-mode .branch-item {
+    color: #a0a09e !important;
+}
+
+body.dark-mode .branch-item:hover {
+    background: #222220 !important;
+}
+
+body.dark-mode .branch-item.active {
+    color: #60a5fa !important;
+    background: #1a2b3e !important;
+}
+
+body.dark-mode .branch-dot {
+    color: #444442 !important;
+}
+
+body.dark-mode .active-branch {
+    color: #60a5fa !important;
+    border-top-color: #2a2a28 !important;
+    background: #1a2030 !important;
+}
+
+/* Agenda / Citas */
+body.dark-mode .agenda-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .apt-card {
+    background: #1e1e1c !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+    border-left-color: #60a5fa !important;
+}
+
+body.dark-mode .apt-card:hover {
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode .apt-client {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .apt-service {
+    color: #888886 !important;
+}
+
+body.dark-mode .apt-time {
+    color: #60a5fa !important;
+}
+
+/* Estado de citas */
+body.dark-mode .status-badge {
+    background: #2a2a28 !important;
+    color: #a0a09e !important;
+}
+
+body.dark-mode .status-badge.confirmed {
+    background: rgba(74, 222, 128, 0.15) !important;
+    color: #4ade80 !important;
+}
+
+body.dark-mode .status-badge.in-process,
+body.dark-mode .status-badge.in_process {
+    background: rgba(96, 165, 250, 0.15) !important;
+    color: #60a5fa !important;
+}
+
+body.dark-mode .status-badge.pending {
+    background: rgba(251, 191, 36, 0.15) !important;
+    color: #fbbf24 !important;
+}
+
+/* Estado vacío */
+body.dark-mode .empty-illustration {
+    background: #222220 !important;
+}
+
+body.dark-mode .empty-icon {
+    color: #444442 !important;
+}
+
+body.dark-mode .empty-title {
+    color: #a0a09e !important;
+}
+
+body.dark-mode .empty-subtitle {
+    color: #666664 !important;
+}
+
+/* ======================== */
+/*  RECEPCIÓN               */
+/* ======================== */
+body.dark-mode .reception-container {
+    background-color: #151514 !important;
+}
+
+body.dark-mode .top-bar {
+    background: #1e1e1c !important;
+    border-bottom-color: #2a2a28 !important;
+}
+
+body.dark-mode .branch-selector-wrapper {
+    background: #222220 !important;
+    border-color: #3a3a38 !important;
+}
+
+body.dark-mode .branch-select {
+    color: #e8e8e6 !important;
+    background: transparent !important;
+}
+
+body.dark-mode .main-content {
+    background: #151514 !important;
+}
+
+/* Tarjetas de acción (Programar / Walk-in) */
+body.dark-mode .action-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3) !important;
+}
+
+body.dark-mode .action-card:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode .action-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .action-subtitle {
+    color: #666664 !important;
+}
+
+body.dark-mode .action-card.primary .icon-circle {
+    background: linear-gradient(135deg, #1a2b3e, #1e3a5f) !important;
+    color: #60a5fa !important;
+}
+
+body.dark-mode .action-card.warning .icon-circle {
+    background: linear-gradient(135deg, #2a1a08, #3a2210) !important;
+    color: #fbbf24 !important;
+}
+
+/* Selector de días de la semana */
+body.dark-mode .day-item {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    color: #a0a09e !important;
+    box-shadow: none !important;
+}
+
+body.dark-mode .day-item:hover {
+    border-color: #3a4a5a !important;
+}
+
+body.dark-mode .day-item.selected {
+    background: linear-gradient(135deg, #1976D2, #42a5f5) !important;
+    color: white !important;
+    border-color: transparent !important;
+}
+
+body.dark-mode .day-label {
+    color: #888886 !important;
+}
+
+body.dark-mode .day-num {
+    color: #d8d8d6 !important;
+}
+
+/* Lista de citas de recepción */
+body.dark-mode .list-area {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode .apt-card {
+    background: #222220 !important;
+}
+
+body.dark-mode .time-main {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .time-sub {
+    color: #666664 !important;
+}
+
+body.dark-mode .client {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .details {
+    color: #888886 !important;
+}
+
+/* ======================== */
+/*  ESTADÍSTICAS            */
+/* ======================== */
+body.dark-mode .statistics-container,
+body.dark-mode .stats-page,
+body.dark-mode .statistics-page {
+    background: #151514 !important;
+}
+
+body.dark-mode .stat-card,
+body.dark-mode .stats-card,
+body.dark-mode .chart-card,
+body.dark-mode .kpi-card,
+body.dark-mode [class*="stat-card"],
+body.dark-mode [class*="stats-card"] {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4) !important;
+}
+
+/* ======================== */
+/*  GESTIÓN (clases exactas) */
+/* ======================== */
+body.dark-mode .mgmt-page,
+body.dark-mode .services-page,
+body.dark-mode .employees-page,
+body.dark-mode .branches-page {
+    background: #151514 !important;
+}
+
+body.dark-mode .mgmt-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .mgmt-subtitle {
+    color: #888886 !important;
+}
+
+body.dark-mode .mgmt-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.4) !important;
+}
+
+body.dark-mode .mgmt-card:hover {
+    background: #222220 !important;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6) !important;
+}
+
+body.dark-mode .mgmt-card-info h3 {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .mgmt-card-info p {
+    color: #888886 !important;
+}
+
+body.dark-mode .mgmt-arrow {
+    color: #444442 !important;
+}
+
+/* =========================== */
+/*  ESTADÍSTICAS (refinado)    */
+/* =========================== */
+body.dark-mode :host {
+    background: #151514 !important;
+}
+
+body.dark-mode .stats-page {
+    background: #151514 !important;
+}
+
+body.dark-mode .stats-header h1 {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .branch-filter label {
+    color: #888886 !important;
+}
+
+body.dark-mode .branch-filter select {
+    background: #222220 !important;
+    color: #f0f0ee !important;
+    border-color: #3a3a38 !important;
+}
+
+body.dark-mode .card,
+body.dark-mode .kpi-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4) !important;
+}
+
+body.dark-mode .card-header {
+    background: #1e1e1c !important;
+    border-bottom-color: #2a2a28 !important;
+}
+
+body.dark-mode .card-title h2 {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .chart-container {
+    background: #1e1e1c !important;
+}
+
+body.dark-mode .nav-arrow {
+    background: #222220 !important;
+    color: #a0a09e !important;
+    border-color: #2a2a28 !important;
+}
+
+body.dark-mode .nav-arrow:hover {
+    background: #1976D2 !important;
+    color: white !important;
+}
+
+body.dark-mode .view-toggle {
+    background: #222220 !important;
+}
+
+body.dark-mode .view-toggle button {
+    color: #888886 !important;
+}
+
+body.dark-mode .view-toggle button.active {
+    background: #1976D2 !important;
+    color: white !important;
+}
+
+body.dark-mode .date-label {
+    color: #f0f0ee !important;
+}
+
+/* Tablas en estadísticas */
+body.dark-mode .perf-table thead th {
+    background: #222220 !important;
+    color: #888886 !important;
+    border-bottom-color: #3a3a38 !important;
+}
+
+body.dark-mode .perf-table tbody td {
+    color: #f0f0ee !important;
+    border-bottom-color: #2a2a28 !important;
+}
+
+body.dark-mode .perf-table tbody tr:hover {
+    background: #2a2a28 !important;
+}
+
+body.dark-mode .rank-badge,
+body.dark-mode .service-rank {
+    background: #2a2a28 !important;
+    color: #a0a09e !important;
+}
+
+body.dark-mode .service-name,
+body.dark-mode .status-label {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .status-val {
+    color: #f0f0ee !important;
+}
+
+/* ================================== */
+/*  RECEPCIÓN - NUEVA CITA / SERVICIO */
+/* ================================== */
+body.dark-mode .page-container {
+    background: #151514 !important;
+}
+
+body.dark-mode .header {
+    background: #1e1e1c !important;
+    border-bottom-color: #2a2a28 !important;
+}
+
+body.dark-mode .back-btn {
+    background: #222220 !important;
+    border-color: #2a2a28 !important;
+    color: #a0a09e !important;
+}
+
+body.dark-mode .back-btn:hover {
+    background: #2a2a28 !important;
+}
+
+body.dark-mode .title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .form-group label {
+    color: #60a5fa !important;
+}
+
+body.dark-mode .input-wrapper {
+    background: #222220 !important;
+    border-color: #3a3a38 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
+}
+
+body.dark-mode .input-wrapper:focus-within {
+    border-color: #1976D2 !important;
+}
+
+body.dark-mode .input {
+    color: #e8e8e6 !important;
+}
+
+body.dark-mode .icon {
+    color: #666664 !important;
+}
+
+body.dark-mode .input::placeholder {
+    color: #444442 !important;
+}
+
+/* --- Global Fallbacks for management sub-cards --- */
+body.dark-mode .services-list,
+body.dark-mode .employees-list,
+body.dark-mode .branches-list {
+    background: transparent !important;
+}
+
+body.dark-mode .svc-card,
+body.dark-mode .employee-card,
+body.dark-mode .branch-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    color: #f0f0ee !important;
+}
+
+/* ======================== */
+/*  TEXTOS GLOBALES         */
+/* ======================== */
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode h3,
+body.dark-mode h4,
+body.dark-mode h5,
+body.dark-mode h6 {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode p {
+    color: #c8c8c6 !important;
+}
+
+body.dark-mode span {
+    color: inherit;
+}
+
+body.dark-mode label {
+    color: #a0a09e !important;
+}
+
+/* ======================== */
+/*  INPUTS Y SELECTS        */
+/* ======================== */
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background-color: #222220 !important;
+    color: #e8e8e6 !important;
+    border-color: #3a3a38 !important;
+}
+
+/* ======================== */
+/*  BOTONES                 */
+/* ======================== */
+body.dark-mode button:not([class*="toggle"]):not([class*="nav-btn"]):not([class*="day-item"]) {
+    background-color: #222220 !important;
+    color: #e8e8e6 !important;
+    border-color: #3a3a38 !important;
+}
+
+/* Botón primario (azul) - mantener */
+body.dark-mode button[class*="primary"],
+body.dark-mode button[class*="blue"],
+body.dark-mode .action-btn,
+body.dark-mode [class*="cta-btn"],
+body.dark-mode [class*="btn-primary"] {
+    background-color: #1976D2 !important;
+    color: white !important;
+    border-color: transparent !important;
+}
+
+/* ======================== */
+/*  SCROLLBARS              */
+/* ======================== */
+body.dark-mode ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+
+body.dark-mode ::-webkit-scrollbar-track {
+    background: #1a1a18;
+}
+
+body.dark-mode ::-webkit-scrollbar-thumb {
+    background: #3a3a38;
+    border-radius: 3px;
+}
+
+body.dark-mode ::-webkit-scrollbar-thumb:hover {
+    background: #4a4a48;
+}
+
+/* ======================== */
+/*  PERFIL (clases exactas) */
+/* ======================== */
+body.dark-mode .profile-container {
+    background: #151514 !important;
+}
+
+body.dark-mode .user-name {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .user-email {
+    color: #888886 !important;
+}
+
+body.dark-mode .business-badge {
+    background: #1a2b3e !important;
+    color: #60a5fa !important;
+}
+
+body.dark-mode .menu-item {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4) !important;
+}
+
+body.dark-mode .mp-item.expanded .mp-header {
+    background: #222220 !important;
+    border-bottom-color: #3a3a38 !important;
+}
+
+body.dark-mode .mp-body {
+    background: #151514 !important;
+}
+
+body.dark-mode .menu-item:hover {
+    background: #222220 !important;
+}
+
+body.dark-mode .text-content h3 {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .text-content p {
+    color: #888886 !important;
+}
+
+body.dark-mode .icon-box {
+    background: #1a2b3e !important;
+    color: #60a5fa !important;
+}
+
+body.dark-mode .arrow {
+    color: #444442 !important;
+}
+
+body.dark-mode .subscription-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4) !important;
+}
+
+body.dark-mode .sub-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .limit-item {
+    color: #a0a09e !important;
+}
+
+body.dark-mode .update-plan-btn {
+    background: #1a2b3e !important;
+    color: #60a5fa !important;
+    border-color: transparent !important;
+}
+
+body.dark-mode .update-plan-btn:hover {
+    background: #1e3a5f !important;
+}
+
+body.dark-mode .cancel-plan-btn {
+    background: #e11d48 !important;
+    color: white !important;
+    border: none !important;
+}
+
+body.dark-mode .cancel-plan-btn:hover {
+    background: #be123c !important;
+}
+
+body.dark-mode .logout-btn {
+    background: #e11d48 !important;
+    border: none !important;
+    color: white !important;
+    box-shadow: 0 4px 12px rgba(225, 29, 72, 0.4) !important;
+}
+
+body.dark-mode .logout-btn:hover {
+    background: #be123c !important;
+}
+
+body.dark-mode .avatar-img {
+    border-color: #2a2a28 !important;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5) !important;
+}
+
+/* =========================================== */
+/*  RECEPCIÓN - Selector de sucursal y acciones */
+/* =========================================== */
+body.dark-mode .content-wrapper {
+    background: transparent !important;
+}
+
+body.dark-mode .actions-row {
+    background: transparent !important;
+}
+
+body.dark-mode .week-strip {
+    background: transparent !important;
+}
+
+body.dark-mode .day-label {
+    color: #888886 !important;
+}
+
+body.dark-mode .day-num {
+    color: #d8d8d6 !important;
+}
+
+/* ======================== */
+/*  ESTADÍSTICAS (exactas)  */
+/* ======================== */
+body.dark-mode .stats-header,
+body.dark-mode .stats-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .kpi-value,
+body.dark-mode .stat-value,
+body.dark-mode [class*="kpi-value"],
+body.dark-mode [class*="stat-value"] {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode .kpi-label,
+body.dark-mode .stat-label,
+body.dark-mode [class*="kpi-label"],
+body.dark-mode [class*="stat-label"] {
+    color: #888886 !important;
+}
+
+/* ======================== */
+/*  MODALES / OVERLAYS      */
+/* ======================== */
+body.dark-mode .modal-overlay,
+body.dark-mode [class*="modal-overlay"],
+body.dark-mode [class*="overlay"] {
+    background: rgba(0,0,0,0.7) !important;
+}
+
+body.dark-mode .modal,
+body.dark-mode [class*="modal-content"],
+body.dark-mode [class*="dialog"] {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+    color: #e8e8e6 !important;
+}
+
+body.dark-mode .modal h2,
+body.dark-mode .modal h3,
+body.dark-mode [class*="modal-title"] {
+    color: #f0f0ee !important;
+}
+
+/* ======================== */
+/*  DROPDOWN / SELECTS      */
+/* ======================== */
+body.dark-mode .dropdown-icon {
+    color: #666664 !important;
+}
+
+body.dark-mode select option {
+    background-color: #1e1e1c !important;
+    color: #e8e8e6 !important;
+}
+
+/* ======================== */
+/*  ONBOARDING              */
+/* ======================== */
+body.dark-mode app-onboarding {
+    background: #151514 !important;
+}
+
+body.dark-mode app-onboarding .onboarding-page {
+    background: #151514 !important;
+    min-height: 100vh;
+}
+
+body.dark-mode app-onboarding .onboarding-header {
+    background: linear-gradient(135deg, #0d47a1 0%, #1976D2 50%, #42A5F5 100%) !important;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.3) !important;
+}
+
+body.dark-mode app-onboarding .compare-btn {
+    background: #1e1e1c !important;
+    color: #42a5f5 !important;
+    border-color: #2a2a28 !important;
+}
+
+body.dark-mode app-onboarding .compare-btn:hover { 
+    background: #2a2a28 !important; 
+}
+
+body.dark-mode app-onboarding .plan-card {
+    background: #1e1e1c !important;
+    border-color: #2a2a28 !important;
+}
+
+body.dark-mode app-onboarding .plan-card.trial-highlight::after {
+    background: #1e1e1c !important;
+}
+
+body.dark-mode app-onboarding .plan-card:hover {
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4) !important;
+}
+
+body.dark-mode app-onboarding .plan-desc {
+    color: #aaa !important;
+}
+
+body.dark-mode app-onboarding .plan-features li {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode app-onboarding .total-label {
+    color: #f0f0ee !important;
+}
+
+/* Modal Dark Mode - Global Override for Onboarding Info Modal */
+body.dark-mode app-onboarding .modal-content {
+    background: #1e1e1c !important;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5) !important;
+}
+
+body.dark-mode app-onboarding .modal-section-title {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode app-onboarding .comparison-table {
+    border-color: #2a2a28 !important;
+}
+
+body.dark-mode app-onboarding .table-row {
+    border-bottom: 1px solid #2a2a28 !important;
+    display: grid !important;
+    grid-template-columns: 1.2fr 1fr 1fr !important;
+}
+
+body.dark-mode app-onboarding .table-header-row {
+    background: #151514 !important;
+}
+
+body.dark-mode app-onboarding .table-header-row .table-cell {
+    color: #888886 !important;
+}
+
+body.dark-mode app-onboarding .table-cell {
+    color: #f0f0ee !important;
+}
+
+body.dark-mode app-onboarding .modal-footer {
+    border-color: #2a2a28 !important;
+}
+
+body.dark-mode app-onboarding .modal-close-btn {
+    background: #2a2a28 !important;
+    color: #f0f0ee !important;
+    border-color: #444 !important;
+}
+
+body.dark-mode app-onboarding .modal-close-btn:hover {
+    background: #3a3a38 !important;
+    border-color: #555 !important;
+}
+/* Correcion botones calendario modo oscuro */
+body.dark-mode .btn-primary-close {
+    background-color: #1976D2 !important;
+    color: white !important;
+}
+
+body.dark-mode .btn-cancel-appt {
+    background-color: #e11d48 !important;
+    color: white !important;
+    border: none !important;
+}
+
+body.dark-mode .btn-danger {
+    background-color: #e11d48 !important;
+    color: white !important;
+}
+
+/* Correcion dias calendario modo oscuro */
+body.dark-mode .day-cell.selected {
+    background-color: #1976D2 !important;
+    color: white !important;
+}
+
+body.dark-mode .day-cell.selected:hover {
+    background-color: #1976D2 !important;
+    color: white !important;
+}
+
+body.dark-mode .day-cell:hover:not(.selected) {
+    background-color: #1e3a5f !important;
+    color: #60a5fa !important;
+}
